@@ -43,7 +43,7 @@ if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 Response from: vm-spoke2-xxx
 ```
 
-`xxx` は自分の識別子に読み替えます。VM 名が大文字で表示されても問題ありません。
+`xxx` は自分の識別子に読み替えます。表示されるのは Windows のコンピューター名（最大 15 文字）のため、長いリソース名では末尾の識別子が省略される場合があります。接続先 VM の PowerShell で `$env:COMPUTERNAME` を実行した値と照合してください。大文字・小文字は問いません。
 
 3. VM 2 からも同様に実行します。
 

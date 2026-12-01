@@ -86,8 +86,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 
 応答文字列だけ変更する場合は、スクリプト中の `Set-Content` の行だけを両 VM で実行します。
 
-4. `W3SVC = Running`、TCP/80 の待ち受け、`Response from: vm-spoke1-xxx` の応答を確認します。`Response from:` の後ろは、応答を返した VM の名前です。Windows のコンピューター名の大文字・小文字は問いません。
+4. `W3SVC = Running`、TCP/80 の待ち受け、`Response from: vm-spoke1-xxx` の応答を確認します。`Response from:` の後ろは、応答を返した VM の Windows コンピューター名です。大文字・小文字は問いません。
 5. `vm-spoke2-xxx` にも Bastion で接続し、同じスクリプトを実行して、自身の VM 名の HTTP 応答を確認します。
+
+**表示名の注意:** Windows のコンピューター名は最大 15 文字です。長いリソース名では末尾の識別子（`xxx`）が省略される場合があります。表示がリソース名と異なる場合は、その VM の PowerShell で `$env:COMPUTERNAME` を実行して照合します。本書の命名（`vm-spoke1-xxx`、識別子は 1～5 文字）なら 15 文字以内です。[公式仕様](https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/faq#are-there-any-computer-name-requirements)
 
 **理由:** 相手に待受がない状態では、正しいネットワークでも TCP 接続に失敗します。両 VM の localhost 成功を先に確認し、以後の失敗を単なる「サーバー未準備」と混同しないようにします。
 
