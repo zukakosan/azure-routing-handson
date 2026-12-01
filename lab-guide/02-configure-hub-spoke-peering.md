@@ -102,7 +102,7 @@ Test-NetConnection "10.2.0.4" -Port 80 -InformationLevel Detailed
 ```
 
 2. `TcpTestSucceeded: False` を確認します。スポーク間はまだ通信できません。
-3. ポータル → `Network Watcher` → `次ホップ` を開き、ソース VM = `vm-spoke1-xxx`、ソース IP = `10.1.0.4` を指定します。
+3. Azure portal → `Network Watcher` → `次ホップ` を開き、ソース VM = `vm-spoke1-xxx`、ソース IP = `10.1.0.4` を指定します。
 4. 宛先 IP を次の 2 通りで実行し、結果を確認します。
 
 | 宛先 IP | 期待する次ホップ |

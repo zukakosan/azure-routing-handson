@@ -8,7 +8,7 @@ S1～S12 は Microsoft の製品ドキュメントです。手順は引用コピ
 
 | ID | 公式資料 | 主に参照した内容 |
 |---|---|---|
-| S1 | [Azure の仮想ネットワークと仮想マシン](https://learn.microsoft.com/ja-jp/azure/virtual-network/network-overview)、[Azure portal で仮想ネットワークを作成する](https://learn.microsoft.com/ja-jp/azure/virtual-network/quick-create-portal)、[Azure portal でリソース グループを管理する](https://learn.microsoft.com/ja-jp/azure/azure-resource-manager/management/manage-resource-groups-portal) | 仮想ネットワーク、サブネット、IP の基本とポータル / RG 作成 |
+| S1 | [Azure の仮想ネットワークと仮想マシン](https://learn.microsoft.com/ja-jp/azure/virtual-network/network-overview)、[Azure portal で仮想ネットワークを作成する](https://learn.microsoft.com/ja-jp/azure/virtual-network/quick-create-portal)、[Azure portal でリソース グループを管理する](https://learn.microsoft.com/ja-jp/azure/azure-resource-manager/management/manage-resource-groups-portal) | 仮想ネットワーク、サブネット、IP の基本とAzure portal / RG 作成 |
 | S2 | [仮想ネットワーク ピアリングの作成・変更・削除](https://learn.microsoft.com/ja-jp/azure/virtual-network/virtual-network-manage-peering) | 双方向リンク、転送されたトラフィック、ゲートウェイ関連設定項目 |
 | S3 | [Azure のハブアンドスポーク構成](https://learn.microsoft.com/ja-jp/azure/architecture/networking/architecture/hub-spoke)、[仮想ネットワーク ピアリングの概要](https://learn.microsoft.com/ja-jp/azure/virtual-network/virtual-network-peering-overview) | ハブアンドスポークとピアリングの非推移性 |
 | S4 | [Azure portal で Azure Firewall とポリシーをデプロイ・構成する](https://learn.microsoft.com/ja-jp/azure/firewall/tutorial-firewall-deploy-portal-policy) | 専用 /26、標準、ポリシー、パブリック IP、仮想アプライアンス、規則 |
@@ -21,7 +21,7 @@ S1～S12 は Microsoft の製品ドキュメントです。手順は引用コピ
 | S11 | [Azure Firewall の SNAT プライベート IP アドレス範囲](https://learn.microsoft.com/ja-jp/azure/firewall/snat-private-range)、[Azure Firewall の規則の処理](https://learn.microsoft.com/ja-jp/azure/firewall/rule-processing) | プライベート宛ての SNAT、ステートフル制御、ルール評価 |
 | S12 | [Windows VM の拡張機能](https://learn.microsoft.com/ja-jp/azure/virtual-machines/extensions/features-windows)、[Windows VM のライセンス認証のトラブルシューティング](https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/troubleshoot-activation-problems) | HostGAPlugin、VM エージェントのプラットフォーム通信、Windows KMS の TCP/1688 |
 
-**検証範囲:** 本書は上記の公式仕様・ポータル手順に基づく設計レビューと静的整合性確認を行ったガイドです。この成果物作成時に Azure 実環境でのデプロイ・疎通・所要時間の実測は実施していません。演習用リソースの事前作成は不要です。当日は各演習の確認項目と講師用ガイドの成立確認項目を使用し、開催サブスクリプション・リージョン・組織ポリシー・当日のポータル UI で一連の動作確認を行います。事前作成しないことと、実機での成功が保証されることは別です。
+**検証範囲:** 本書は上記の公式仕様・Azure portal の操作手順に基づく設計レビューと静的整合性確認を行ったガイドです。この成果物作成時に Azure 実環境でのデプロイ・疎通・所要時間の実測は実施していません。演習用リソースの事前作成は不要です。当日は各演習の確認項目と講師用ガイドの成立確認項目を使用し、開催サブスクリプション・リージョン・組織ポリシー・当日のAzure portal UI で一連の動作確認を行います。事前作成しないことと、実機での成功が保証されることは別です。
 
 **レビューで確認した成立条件:** ハブ–スポークのピアリング、RFC1918 宛てネットワーク規則の既定 SNAT、両方向 `/16` の UDR、管理用 `/0`、サブネットの NSG、IIS の待受を組み合わせる設計です。ファイアウォールへの送出設定と実際の到達は別々に確認します。接続のトラブルシューティングは現行のエージェントレス対応を踏まえて診断方式を固定し、ログは対象ファイアウォールと各再テストの UTC 時刻で絞ります。これらの静的な確認を、Azure 実環境での合格証明とは扱いません。
 
