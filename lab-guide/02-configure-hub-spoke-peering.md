@@ -102,10 +102,10 @@ Test-NetConnection "10.2.0.4" -Port 80 -InformationLevel Detailed
 ```
 
 2. `TcpTestSucceeded: False` を確認します。スポーク間はまだ通信できません。
-3. Azure portal → `Network Watcher` → `次ホップ` を開き、ソース VM = `vm-spoke1-xxx`、ソース IP = `10.1.0.4` を指定します。
+3. Azure portal → `Network Watcher` → `ネクスト ホップ` を開き、ソース VM = `vm-spoke1-xxx`、ソース IP = `10.1.0.4` を指定します。
 4. 宛先 IP を次の 2 通りで実行し、結果を確認します。
 
-| 宛先 IP | 期待する次ホップ |
+| 宛先 IP | 期待するネクスト ホップ |
 |---|---|
 | `10.2.0.4`（スポーク 2） | なし |
 | `10.0.0.4`（ハブ） | 仮想ネットワーク ピアリング（`VirtualNetworkPeering`） |
@@ -114,7 +114,7 @@ Test-NetConnection "10.2.0.4" -Port 80 -InformationLevel Detailed
 
 **確認する問い:** 「ハブと各スポークが接続済みなのに、なぜ VM 1 から VM 2 に届かないのか」を自分の言葉で説明してください。
 
-![Network Watcher の次ホップ画面で VM 1 を送信元、VM 2 の IP を宛先に指定](files/image-12.png)
+![Network Watcher のネクスト ホップ画面で VM 1 を送信元、VM 2 の IP を宛先に指定](files/image-12.png)
 
 ## 確認項目
 
@@ -122,7 +122,7 @@ Test-NetConnection "10.2.0.4" -Port 80 -InformationLevel Detailed
 - [ ] スポーク 1 とスポーク 2 を直接つなぐピアリングは作成していない。
 - [ ] 両 VM に Bastion で接続でき、各 VM の `http://127.0.0.1/` から自分の VM 名を含む応答が返る。
 - [ ] VM 1 から VM 2 への TCP/80 接続は失敗する。
-- [ ] VM 1 の次ホップは、ハブ宛てが「仮想ネットワーク ピアリング」、VM 2 宛てが「なし」になっている。
+- [ ] VM 1 のネクスト ホップは、ハブ宛てが「仮想ネットワーク ピアリング」、VM 2 宛てが「なし」になっている。
 
 ## 期待する結果
 
