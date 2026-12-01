@@ -17,6 +17,7 @@
 |---|---|
 | Subscription / RBAC | 利用可能な Subscription とアカウント、当日作成する専用 RG の変更権限、ログ参照権限を確認。不足に対応できる管理者を明確化 |
 | RG の新規作成 | Lab 1.1 で作成。受講者に RG 作成権限がなければ講師・管理者が当日作成し、その RG の必要権限を付与 |
+| 命名用の識別子 | 各自が英小文字・数字の 1～5 文字を選び、講師・受講者間で重複しないことを確認。全 Lab の `xxx` を同じ値に置換。固定名・自動生成名等の例外は受講者ガイド 0.2 に従う |
 | Provider / Policy / quota | Microsoft.Network / Compute / OperationalInsights / Insights の登録、必須タグ、Public IP 制約、VM 拡張制約、計 4 vCPU と Firewall 用 Public IP 1 個の残り枠を確認 |
 | リージョン / SKU | 東日本の Firewall Standard / Bastion Developer / Windows 対応 VM の利用可否を確認。利用不可なら進行を止め、無断で別リージョン・有料 SKU に変更しない |
 | Network Watcher | VNet 作成に伴う自動作成・有効化を確認。無効なら管理者が当日有効化し、必要な診断権限を付与。既存の共用インスタンスを無断で変更・削除しない |
@@ -68,7 +69,7 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 
 - [ ] 東日本で Developer、Firewall Standard、VM サイズの利用可否・割当枠と、Windows Server 2022 の GUI ありイメージを確認。
 - [ ] VNet / VM 作成の Private subnet の UI と既定値を確認。
-- [ ] VM Public IP なしで、各 Spoke の Developer から同じ VNet の VM に順番に接続できる。専用 Subnet / Bastion 用 Public IP はない。
+- [ ] VM Public IP なしで、各 Spoke の Developer から同じ VNet の VM に順番に接続できる。
 - [ ] Developer の RDP 許可は受講者ガイド 1.4 の Lab 用設定で確認。`VirtualNetwork` は Bastion 専用の送信元タグではなく、Peering / UDR で範囲が変わることを説明。固定送信元 IP を推測せず、接続できなければ次の Lab に進む前に解決する。
 - [ ] NSG は Workload Subnet のみに関連付け、NIC の NSG はなし。
 - [ ] IIS が組織指定イメージでインストールできる。追加ソースや再起動が必要なら、Lab 2 で対応して localhost 成功を確認。
@@ -101,7 +102,6 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 - 本 Lab の VM は Windows Server です。IIS 導入後に TCP/80 の待受を確認してからネットワーク疎通を評価します。
 - 管理用 AzureCloud:443 と Windows KMS 用 AzureCloud:1688 の許可は広い簡略化です。本番環境の推奨最小権限構成と説明しないでください。
 - Next hop / Effective Routes の照会に Network Watcher Agent は不要です。Connection troubleshoot も現行は agentless 対応のため、Agent 未導入だけを失敗や不合格の理由にしません。Agentless / Agent 使用の方式は baseline と障害時でそろえます。
-- Azure Firewall の Application Rule は本編に不要です。HTTPS が通るだけでは Application Rule の適用を証明できず、Network Rule が先に許可する場合があります。
 - `/0` だけで non-transitive の学習を済ませず、両方向の明示的 `/16` と Next hop の関係を観察させます。
 - Firewall を全ホップが見えるルーターと同じように扱いません。Next hop は設定上の転送先、Rule ログは実トラフィックの別の証拠です。
 - ログが遅延した場合は「未確認」と記録し、他の証拠で調査を進めます。存在しないログを Allow の証拠にしません。
@@ -110,7 +110,7 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 
 ### 選ぶ障害
 
-**`rt-spoke1` の既存 Route `to-spoke2-via-fw` の Next hop type を、`Virtual appliance` から `None` に変更する。**
+**`rt-spoke1-xxx` の既存 Route `to-spoke2-via-fw-xxx` の Next hop type を、`Virtual appliance` から `None` に変更する。**
 
 Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理用 `/0`、NSG、Firewall Rule、Peering は一切変更しません。
 
@@ -140,8 +140,8 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 
 ### 設定変更
 
-1. Portal → Route tables → 対象受講者の RG にある **`rt-spoke1`**。
-2. Routes → **`to-spoke2-via-fw`** を開きます。
+1. Portal → Route tables → 対象受講者の RG にある **`rt-spoke1-xxx`**。
+2. Routes → **`to-spoke2-via-fw-xxx`** を開きます。
 3. Prefix = `10.2.0.0/16`、Next hop type = Virtual appliance、IP = 正常値であることを最終確認。
 4. Next hop type を **None / なし** に変更して Save。
 5. Next hop IP 欄が非表示または空欄になるのは Type に伴う変化です。正常 IP の記録を保持してください。
@@ -164,7 +164,7 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 | 各 Spoke の Developer から同じ VNet の VM への RDP | 継続・新規再接続を確認 | Spoke 間 TCP/80 とは別に確認する。Hub の Peering を使う管理経路ではない |
 | VM 1 → VM 2 の新規 TCP/80 / HTTP | 失敗 | Source 側の相手宛て `/16` が破棄 |
 | Connection troubleshoot | 到達不可または経路等の異常が示されることを確認し、実通信も失敗 | Agentless / Agent 使用、検査項目により表示は異なる。具体的な文言・ホップ表示は固定の採点条件にしない |
-| VM 1 の Next hop | **None**、Route Table = `rt-spoke1` | baseline の VirtualAppliance / Firewall IP と異なる |
+| VM 1 の Next hop | **None**、Route Table = `rt-spoke1-xxx` | baseline の VirtualAppliance / Firewall IP と異なる |
 | VM 1 の Effective Routes | Active / User / `10.2.0.0/16` / **None** | 設定の差分と原因が対応 |
 | VM 1 の `0.0.0.0/0` | Virtual appliance / 正常な Firewall IP のまま | `/16` が最長一致なので救済しない |
 | VM 2 の Next hop | `10.1.1.4` 宛ては Firewall のまま | 送出経路だけが正しくても接続全体は成功しない |
@@ -182,10 +182,10 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 
 ## 7. 正常設定への復旧
 
-1. Portal → `rt-spoke1` → Routes → `to-spoke2-via-fw`。
+1. Portal → `rt-spoke1-xxx` → Routes → `to-spoke2-via-fw-xxx`。
 2. Destination = `10.2.0.0/16` を維持。
 3. Next hop type = **Virtual appliance**。
-4. Next hop address = **`afw-hub` の実際の Private IP**。Public IP や例示値を入力しない。
+4. Next hop address = **`afw-hub-xxx` の実際の Private IP**。Public IP や例示値を入力しない。
 5. Save → 成功・反映を待ちます。
 6. Next hop が Firewall Private IP、Effective Routes の `/16` が Active / User / Virtual appliance に戻ったことを確認。
 7. 両方向の新規 Test-NetConnection、curl の相手 VM 名、Connection troubleshoot の成功を確認。

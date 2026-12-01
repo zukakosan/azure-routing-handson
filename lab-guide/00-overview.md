@@ -17,17 +17,17 @@
                   Hub VNet: 10.0.0.0/16
                   ├─ default: 10.0.0.0/24（未使用のまま残す）
                   └─ AzureFirewallSubnet: 10.0.1.0/26
-                       └─ afw-hub（Standard）
+                       └─ afw-hub-xxx（Standard）
                           Private IP = <FW_PRIVATE_IP>
-                          Public IP = pip-afw-hub
-                          Policy = afwp-hub
+                          Public IP = pip-afw-hub-xxx
+                          Policy = afwp-hub-xxx
                          /                         \
              双方向 Peering                   双方向 Peering
                        /                             \
        Spoke 1: 10.1.0.0/16                   Spoke 2: 10.2.0.0/16
-       snet-workload: 10.1.1.0/24             snet-workload: 10.2.1.0/24
-       vm-spoke1: 10.1.1.4                    vm-spoke2: 10.2.1.4
-       nsg-spoke1 / rt-spoke1                 nsg-spoke2 / rt-spoke2
+       snet-workload-xxx: 10.1.1.0/24             snet-workload-xxx: 10.2.1.0/24
+       vm-spoke1-xxx: 10.1.1.4                    vm-spoke2-xxx: 10.2.1.4
+       nsg-spoke1-xxx / rt-spoke1-xxx                 nsg-spoke2-xxx / rt-spoke2-xxx
 ```
 
 Spoke 同士の直接 Peering は作成しません。
@@ -44,43 +44,48 @@ Spoke 同士の直接 Peering は作成しません。
 
 - 管理接続は各 Spoke に関連付けた **Bastion Developer** から、同じ VNet の VM に対して行います。Hub の Bastion から Peering を越えて接続する構成ではありません。Spoke 間 TCP/80 とは別に、管理接続も UDR 設定前後・障害時に確認します。
 - 両 VM に IIS を用意します。TCP 接続だけでなく、相手 VM 名が入った HTTP 応答を確認します。
-- 既定の Azure 提供 DNS を使用します。DNS サーバーの変更、VPN Gateway、Route Server、DNAT は不要です。
+- 既定の Azure 提供 DNS を使用します。
 - Firewall の Public IP は VM を公開するためではありません。外向き管理通信の送信元 NAT 等に使用します。
 
 ## 0.2 使用する Resource 一覧
 
-受講者ごとに専用 RG と専用環境を割り当てます。以下の名前をそのまま使用できます。共用 Subscription では RG の末尾 `xx` を講師から指定された番号に置き換えてください。
+受講者ごとに専用 RG と専用環境を割り当てます。以下の名前の末尾 `xxx` は、講師・他の受講者と重複しない任意の識別子に置き換えてください。番号に限定せず、**英小文字・数字の 1～5 文字**（例: `abc`、`a7`）を使い、全 Lab で同じ識別子に統一します。Windows VM のコンピューター名の上限（15 文字）にも収まる長さです。
+
+- 名前を指定するリソースと子設定（Subnet、Peering、NSG 規則、Firewall のルール、Route、診断設定など）には、末尾に `-xxx` を付けます。Portal の検索や一覧・構成図でも、自分の識別子を確認します。
+- **`AzureFirewallSubnet` は固定名のため変更しません。** Hub に残す既定の `default`、既定の規則・Rule collection group、拡張機能の製品名も本書のままです。
+- 自動作成される NIC / Disk / Bastion は、作成画面で名前を指定できる場合に `-xxx` を付けます。指定できない場合は自動生成名を使い、実名と RG を記録します。既存の共用 Network Watcher は改名しません。
+- スクリーンショット内の名前が異なる場合も、入力・選択は本書の表を優先し、自分の識別子に置き換えます。
 
 | Resource | 名前 | 数 | 用途 / 構成 |
 |---|---|---:|---|
-| Resource Group | `rg-aznet-lab-xx` | 1 | 本 Lab 専用。最後に削除 |
-| Hub VNet | `vnet-hub` | 1 | Firewall |
-| Spoke VNet | `vnet-spoke1`, `vnet-spoke2` | 2 | ワークロード分離 |
+| Resource Group | `rg-aznet-lab-xxx` | 1 | 本 Lab 専用。最後に削除 |
+| Hub VNet | `vnet-hub-xxx` | 1 | Firewall |
+| Spoke VNet | `vnet-spoke1-xxx`, `vnet-spoke2-xxx` | 2 | ワークロード分離 |
 | Hub Subnet | `default`, `AzureFirewallSubnet` | 2 | default は未使用の /24、Firewall 専用は /26 |
-| Workload Subnet | 各 Spoke の `snet-workload` | 2 | 同名でも VNet が異なるため区別可能 |
-| VNet Peering オブジェクト | `hub-to-spoke1`, `spoke1-to-hub`, `hub-to-spoke2`, `spoke2-to-hub` | 4 | 2 組の双方向 Peering |
-| Azure Firewall | `afw-hub` | 1 | Standard / VNet 配置 / Policy 管理 |
-| Firewall Policy | `afwp-hub` | 1 | Standard、親 Policy なし |
-| Firewall Public IP | `pip-afw-hub` | 1 | Standard / Static / IPv4 |
-| Azure Bastion | 各 Spoke で作成された名前を記録 | 2 | **Developer**、各 VNet 内の VM の管理用。専用 Subnet / Public IP は作成しない |
-| VM | `vm-spoke1`, `vm-spoke2` | 2 | Windows Server 2022 Datacenter、Desktop Experience、x64 Gen2 |
+| Workload Subnet | 各 Spoke の `snet-workload-xxx` | 2 | 同名でも VNet が異なるため区別可能 |
+| VNet Peering オブジェクト | `hub-to-spoke1-xxx`, `spoke1-to-hub-xxx`, `hub-to-spoke2-xxx`, `spoke2-to-hub-xxx` | 4 | 2 組の双方向 Peering |
+| Azure Firewall | `afw-hub-xxx` | 1 | Standard / VNet 配置 / Policy 管理 |
+| Firewall Policy | `afwp-hub-xxx` | 1 | Standard、親 Policy なし |
+| Firewall Public IP | `pip-afw-hub-xxx` | 1 | Standard / Static / IPv4 |
+| Azure Bastion | 各 Spoke で作成された名前を記録 | 2 | **Developer**、各 VNet 内の VM の管理用 |
+| VM | `vm-spoke1-xxx`, `vm-spoke2-xxx` | 2 | Windows Server 2022 Datacenter、Desktop Experience、x64 Gen2 |
 | NIC | VM 作成時に生成された NIC | 2 | 実名を記録。Public IP なし |
 | OS Disk | VM 作成時に生成された Managed Disk | 2 | Standard SSD LRS |
-| NSG | `nsg-spoke1`, `nsg-spoke2` | 2 | **Subnet のみに関連付け**。NIC に NSG を付けない |
-| Route Table | `rt-spoke1`, `rt-spoke2` | 2 | 各 Workload Subnet に 1 個ずつ |
-| Log Analytics workspace | `law-aznet-lab-xx` | 1 | Firewall 構造化ログ。従量課金 |
-| Diagnostic setting | `diag-afw-to-law` | 1 | Firewall の子設定、Resource specific |
+| NSG | `nsg-spoke1-xxx`, `nsg-spoke2-xxx` | 2 | **Subnet のみに関連付け**。NIC に NSG を付けない |
+| Route Table | `rt-spoke1-xxx`, `rt-spoke2-xxx` | 2 | 各 Workload Subnet に 1 個ずつ |
+| Log Analytics workspace | `law-aznet-lab-xxx` | 1 | Firewall 構造化ログ。従量課金 |
+| Diagnostic setting | `diag-afw-to-law-xxx` | 1 | Firewall の子設定、Resource specific |
 | Network Watcher | リージョンに存在するインスタンス | 原則 1 | Subscription / Region 単位。通常 `NetworkWatcherRG` 内 |
 | Network Watcher Agent（必要な場合のみ） | 各 VM の拡張機能 | 0～2 | 現行の Connection troubleshoot は agentless 対応。使用する診断が要求する場合だけ Windows 用を導入 |
 
-> **SKU の注意:** 東日本は Developer の対応リージョンです。Developer は Peering 先の VM に接続できないため、Hub に 1 個ではなく **各 Spoke で利用開始**します。`AzureBastionSubnet` と Bastion 用 Public IP は不要です。同時接続を前提とせず、VM を 1 台ずつ切り替えて操作します。Developer / Free の表示を確認し、有料 Standard 等の既定デプロイやアップグレードは行いません。[S8]
+> **SKU の注意:** 東日本の Developer を **各 Spoke で利用開始**し、同じ VNet の VM に 1 台ずつ接続します。Developer / Free の表示を確認し、有料 Standard 等の既定デプロイやアップグレードは行いません。[S8]
 
 ## 0.3 IP Address Plan
 
 | 対象 | CIDR / IP | 備考 |
 |---|---|---|
 | Hub VNet | `10.0.0.0/16` | Spoke と非重複 |
-| Hub default Subnet | `10.0.0.0/24` | 既定 Subnet を残す。本 Lab では VM / NSG / UDR を配置しない |
+| Hub default Subnet | `10.0.0.0/24` | 未使用のまま残す |
 | AzureFirewallSubnet | `10.0.1.0/26` | default と別に追加。正確にこの名前。NSG / 本 Lab の UDR は付けない |
 | Firewall Private IP | `<FW_PRIVATE_IP>` | **作成後に実測して全 UDR に入力**。例 `10.0.1.4` と決め打ちしない |
 | Spoke 1 VNet | `10.1.0.0/16` | |
@@ -97,9 +102,9 @@ Azure は Subnet の先頭 4 アドレスと末尾 1 アドレスを予約しま
 
 | Route Table | Route 名 | Destination | Next hop type | Next hop |
 |---|---|---|---|---|
-| `rt-spoke1` | `to-spoke2-via-fw` | `10.2.0.0/16` | Virtual appliance | `<FW_PRIVATE_IP>` |
-| `rt-spoke2` | `to-spoke1-via-fw` | `10.1.0.0/16` | Virtual appliance | `<FW_PRIVATE_IP>` |
-| 両方 | `default-via-fw` | `0.0.0.0/0` | Virtual appliance | `<FW_PRIVATE_IP>` |
+| `rt-spoke1-xxx` | `to-spoke2-via-fw-xxx` | `10.2.0.0/16` | Virtual appliance | `<FW_PRIVATE_IP>` |
+| `rt-spoke2-xxx` | `to-spoke1-via-fw-xxx` | `10.1.0.0/16` | Virtual appliance | `<FW_PRIVATE_IP>` |
+| 両方 | `default-via-fw-xxx` | `0.0.0.0/0` | Virtual appliance | `<FW_PRIVATE_IP>` |
 
 `/16` の 2 経路が Spoke 間通信の学習対象です。`0.0.0.0/0` は、Public IP のない VM に **明示的な外向き経路**を用意し、Run Command の結果返却や Windows ライセンス認証などに使用します。暗黙の default outbound access には依存しません。Network Watcher の agentless 診断と、Azure VM Agent / 拡張機能 / Windows の外向き通信要件は区別します。
 
@@ -163,6 +168,7 @@ Azure は Subnet の先頭 4 アドレスと末尾 1 アドレスを予約しま
 
 | 環境情報 | 受講者の記録 |
 |---|---|
+| 識別子（`xxx` に置き換える値） | |
 | Subscription / RG / Region | |
 | VM 1 / NIC 実名 / IP | |
 | VM 2 / NIC 実名 / IP | |

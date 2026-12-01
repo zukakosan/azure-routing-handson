@@ -82,8 +82,8 @@ Lab 5 の正常な環境をそのまま使います。新規 VNet / VM / Firewal
 
 ### 6.7 必要に応じ Firewall の Rule / Log / Metric を確認する
 
-1. `afw-hub` → Overview で Provisioning state / 関連 Policy を確認。
-2. `afwp-hub` → Network rules で、該当する Source / Destination / TCP/80 の Allow が存在するかを確認。
+1. `afw-hub-xxx` → Overview で Provisioning state / 関連 Policy を確認。
+2. `afwp-hub-xxx` → Network rules で、該当する Source / Destination / TCP/80 の Allow が存在するかを確認。
 3. 新しい curl テストの直前に `[DateTime]::UtcNow.ToString('o')` で UTC 開始時刻を記録。workspace → Logs で [5.6 の KQL](./05-validate-connectivity-and-routing.md#56-firewall-の実トラフィックのログを確認する) の Firewall ID を自分の値にし、時刻条件を **`where TimeGenerated >= datetime(今回記録したUTC開始時刻)`** に置き換えて実行します。説明用の時刻文字列は実際の `Z` 付き時刻に置き換えます。障害前の Allow を除外して、今回の新規接続が到達しているか、Allow / Deny はどうかを調べます。
 4. 反映遅延、検索時間、Resource ID、診断設定、直近の正常ログを確認します。**ログがないこと単独では原因を確定できません。**
 5. 補助として Firewall → Metrics → Firewall health、Network rule hit count 等、表示されるメトリックを時間範囲・集計とともに確認します。全体的な稼働確認には使えますが、1 フローの許可・到達の証明にはしません。

@@ -35,7 +35,7 @@ curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.2.1.4/
 if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 ```
 
-2. `TcpTestSucceeded: True` と、**相手 `vm-spoke2`** の文字列を確認。
+2. `TcpTestSucceeded: True` と、**相手 `vm-spoke2-xxx`** の文字列を確認。
 3. VM 2 からも同様に実行します。
 
 ```powershell
@@ -58,10 +58,10 @@ ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だ�
 |---|---|
 | Subscription / Region（表示される場合） | 本 Lab |
 | Source type | Virtual machine |
-| Source VM | `vm-spoke1` |
+| Source VM | `vm-spoke1-xxx` |
 | Source NIC / IP（選択がある場合） | 記録した NIC / `10.1.1.4` |
 | Destination type | Select a virtual machine |
-| Destination VM | `vm-spoke2` |
+| Destination VM | `vm-spoke2-xxx` |
 | Preferred IP version | IPv4 |
 | Protocol | TCP |
 | Destination port | `80` |
@@ -87,9 +87,9 @@ ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だ�
 |---|---|
 | Next hop type | `VirtualAppliance` / Virtual appliance |
 | Next hop IP | **`<FW_PRIVATE_IP>` と一致** |
-| Route table ID | `rt-spoke1` の Resource ID |
+| Route table ID | `rt-spoke1-xxx` の Resource ID |
 
-4. VM 2 / `10.2.1.4` → `10.1.1.4` も実行。IP は同じ Firewall、Route Table は `rt-spoke2`。
+4. VM 2 / `10.2.1.4` → `10.1.1.4` も実行。IP は同じ Firewall、Route Table は `rt-spoke2-xxx`。
 
 **意味:** Next hop は **Azure が送出先として選ぶ設定**を示します。それ自体は Firewall への実到達、Rule の許可、宛先応答を保証しません。[S6]
 
@@ -110,7 +110,7 @@ ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だ�
 | VM 2 | System / Peering | `10.0.0.0/16` | Virtual network peering | 空欄等 |
 
 5. 各 NIC の結果をダウンロードまたは撮影します。
-6. `rt-spoke1` / `rt-spoke2` → Subnets の関連付け画面も保存します。
+6. `rt-spoke1-xxx` / `rt-spoke2-xxx` → Subnets の関連付け画面も保存します。
 
 **意味:** Effective Routes は、UDR と System Route 等を合わせた、NIC に適用される Azure 側の経路情報です。Windows の `route print` はゲストの経路表であり、同じ情報ではありません。
 
@@ -119,8 +119,8 @@ ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だ�
 1. 同じ NIC → `Effective security rules / 有効なセキュリティ規則`。見つからなければ Network Watcher → Effective security rules → 対象 VM / NIC。
 2. **VM 1 の Outbound** と **VM 2 の Inbound** を確認します。
 3. Source = `10.1.1.4`、Destination = `10.2.1.4`、Protocol = TCP、Destination port = 80 の場合に合致する規則を確認します。
-4. VM 2 Inbound は `Allow-Spoke1-HTTP`、送信側は既定の Allow 規則が想定です。Priority 4000 の Deny より先に Allow が評価されます。
-5. 逆方向についても Source / Destination を入れ替え、VM 1 Inbound の `Allow-Spoke2-HTTP` を確認します。
+4. VM 2 Inbound は `Allow-Spoke1-HTTP-xxx`、送信側は既定の Allow 規則が想定です。Priority 4000 の Deny より先に Allow が評価されます。
+5. 逆方向についても Source / Destination を入れ替え、VM 1 Inbound の `Allow-Spoke2-HTTP-xxx` を確認します。
 6. 規則と関連付け元が分かるスクリーンショットまたは CSV を保存します。
 
 **意味:** ここで分かるのは Azure の NSG / 適用される管理規則です。ゲストの Windows Firewall、IIS の状態、Azure Firewall の Rule をまとめて検査する画面ではありません。
@@ -130,7 +130,7 @@ ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だ�
 ### 5.6 Firewall の実トラフィックのログを確認する
 
 1. 5.1 の curl を両方向にもう一度実行し、**実行直前の UTC 時刻**を記録します。
-2. Portal → `law-aznet-lab-xx` → Logs。
+2. Portal → `law-aznet-lab-xxx` → Logs。
 3. Simple mode の画面なら KQL mode / Query editor に切り替えます。
 4. 次の KQL の **`<FW_RESOURCE_ID>` を、Lab 3 で記録した自分の Firewall の Resource ID 全体に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
 
@@ -146,7 +146,7 @@ AZFWNetworkRule
 | order by TimeGenerated desc
 ```
 
-5. 自分の `afw-hub` の `_ResourceId`、該当の送信元 / 宛先、`Action = Allow`、作成した Rule 名を確認します。
+5. 自分の `afw-hub-xxx` の `_ResourceId`、該当の送信元 / 宛先、`Action = Allow`、作成した Rule 名を確認します。
 6. **今回記録した開始時刻以降の**両方向の新規接続のログを保存。以前の Allow だけを見て今回の成功としないでください。応答パケットの各々に別 Rule のログが出ることを合否条件にしません。
 7. テーブルがまだない、または結果がない場合は、診断設定の保存時刻・カテゴリ・workspace・Resource specific・検索時間を確認します。初回反映待ちと実際の未到達を区別してください。
 

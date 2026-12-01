@@ -28,28 +28,28 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 ### 4.1 Route Table を 2 個作成する
 
 1. 検索 → `Route tables / ルート テーブル` → Create。
-2. 本 Lab の RG / Region、Name = `rt-spoke1`。
-3. `Propagate gateway routes / ゲートウェイのルートを伝達する` は既定の Yes / 有効のまま。今回は Gateway がないため、この設定は使用しません。
-4. Review + create → Create。`rt-spoke2` も作成します。
+2. 本 Lab の RG / Region、Name = `rt-spoke1-xxx`。
+3. `Propagate gateway routes / ゲートウェイのルートを伝達する` は既定の Yes / 有効のまま。
+4. Review + create → Create。`rt-spoke2-xxx` も作成します。
 
 ### 4.2 Spoke 間の明示的な経路を追加する
 
-1. `rt-spoke1` → `Routes / ルート` → Add。
+1. `rt-spoke1-xxx` → `Routes / ルート` → Add。
 2. 次の値を入力して Add / Save。
 
 | 設定 | Spoke 1 |
 |---|---|
-| Route name | `to-spoke2-via-fw` |
+| Route name | `to-spoke2-via-fw-xxx` |
 | Destination type | IP Addresses |
 | Destination IP / CIDR | `10.2.0.0/16` |
 | Next hop type | **Virtual appliance** |
 | Next hop address | **実際の `<FW_PRIVATE_IP>`** |
 
-3. `rt-spoke2` → Routes → Add で次を作成。
+3. `rt-spoke2-xxx` → Routes → Add で次を作成。
 
 | 設定 | Spoke 2 |
 |---|---|
-| Route name | `to-spoke1-via-fw` |
+| Route name | `to-spoke1-via-fw-xxx` |
 | Destination type | IP Addresses |
 | Destination IP / CIDR | `10.1.0.0/16` |
 | Next hop type | **Virtual appliance** |
@@ -63,7 +63,7 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 
 | 設定 | 両 Route Table で共通 |
 |---|---|
-| Route name | `default-via-fw` |
+| Route name | `default-via-fw-xxx` |
 | Destination type | IP Addresses |
 | Destination IP / CIDR | `0.0.0.0/0` |
 | Next hop type | Virtual appliance |
@@ -73,20 +73,20 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 
 ### 4.4 **各 Workload Subnet に関連付ける**
 
-1. `rt-spoke1` → `Subnets` → `Associate / 関連付け`。
-2. Virtual network = **vnet-spoke1**、Subnet = **snet-workload** → OK。
-3. `rt-spoke2` → Subnets → Associate。
-4. Virtual network = **vnet-spoke2**、Subnet = **snet-workload** → OK。
-5. 各 VNet → Subnets → snet-workload を開き、次の組み合わせを確認します。
+1. `rt-spoke1-xxx` → `Subnets` → `Associate / 関連付け`。
+2. Virtual network = **vnet-spoke1-xxx**、Subnet = **snet-workload-xxx** → OK。
+3. `rt-spoke2-xxx` → Subnets → Associate。
+4. Virtual network = **vnet-spoke2-xxx**、Subnet = **snet-workload-xxx** → OK。
+5. 各 VNet → Subnets → snet-workload-xxx を開き、次の組み合わせを確認します。
 
 | Subnet | Network security group | Route table |
 |---|---|---|
-| vnet-spoke1 / snet-workload | `nsg-spoke1` | `rt-spoke1` |
-| vnet-spoke2 / snet-workload | `nsg-spoke2` | `rt-spoke2` |
+| vnet-spoke1-xxx / snet-workload-xxx | `nsg-spoke1-xxx` | `rt-spoke1-xxx` |
+| vnet-spoke2-xxx / snet-workload-xxx | `nsg-spoke2-xxx` | `rt-spoke2-xxx` |
 
 6. 管理接続も再確認します。各 VM に Developer で **新規に接続し直し**、UDR 設定後も管理できることを確認してください。失敗した場合はエラーと変更前後の NSG / Route を保存し、講師と確認してから進みます。既存セッションが残っているだけでは再接続成功の証明にしません。
 
-**理由:** Route Table の経路は、関連付けた Subnet 内の NIC に適用されます。作成しただけでは有効になりません。Hub の AzureFirewallSubnet にこれらの Route Table を関連付けないでください。Developer は専用 Subnet を持たないため、専用 Bastion の管理経路に関する説明をそのまま適用しません。
+**理由:** Route Table の経路は、関連付けた Subnet 内の NIC に適用されます。作成しただけでは有効になりません。Hub の AzureFirewallSubnet にこれらの Route Table を関連付けないでください。
 
 ### 4.5 Network Watcher と診断方式を確認する
 
@@ -109,19 +109,19 @@ Windows のライセンス認証が Lab 4 前に未完了でも、Spoke 間の�
 | Hub default 内の `10.0.0.4`（経路照会用） | System `10.0.0.0/16` | Hub への Peering。この IP に実在する機器は不要 |
 | 一般の Public IP | User `0.0.0.0/0` | Firewall。接続可否は別途 Rule 次第 |
 
-**選択順序:** 本 Lab の通常の IPv4 経路では、まず宛先に一致するうち最長の Prefix を選び、同じ Prefix の競合では UDR → BGP → System の順です。`/16` は `/0` より具体的です。「UDR なら常にどの System Route よりも優先」とは覚えないでください。Service endpoint 等には別の優先規則がありますが、本 Lab では使いません。[S5]
+**選択順序:** 本 Lab の通常の IPv4 経路では、まず宛先に一致するうち最長の Prefix を選び、同じ Prefix の競合では UDR → BGP → System の順です。`/16` は `/0` より具体的です。「UDR なら常にどの System Route よりも優先」とは覚えないでください。[S5]
 
 ## Checkpoint
 
 - [ ] 各 Route Table に相手 Spoke `/16` と管理用 `/0` がある。
 - [ ] すべて Next hop type = Virtual appliance、IP は Firewall の実測 Private IP。
-- [ ] 関連付けは Spoke と番号が一致し、各 snet-workload に適用されている。
+- [ ] 関連付けは Spoke と番号が一致し、各 snet-workload-xxx に適用されている。
 - [ ] UDR 設定後も、両 VM に各 Spoke の Developer で新規接続できる。
 - [ ] 診断方式を確認。Agent が必要な方式の場合のみ、両 VM の該当拡張機能が Succeeded。
 
 ## Expected Result
 
-VM 1 の相手 Spoke 宛てと VM 2 の相手 Spoke 宛ての両方が Firewall を指します。Hub 側は Peering の System Route で各 Spoke に転送でき、Firewall Subnet に追加 UDR は不要です。
+VM 1 の相手 Spoke 宛てと VM 2 の相手 Spoke 宛ての両方が Firewall を指します。Hub 側は Peering の System Route で各 Spoke に転送します。
 
 ## Key Concept
 

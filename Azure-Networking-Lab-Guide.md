@@ -16,6 +16,22 @@
 
 ---
 
+## チェック付き Pages 版
+
+Pages 版では各番号付き操作と Checkpoint にチェックを付け、パート別・全体の進捗を確認できます。チェックは同じ端末・同じブラウザーに自動保存され、ページ移動や再読み込み後も復元されます。端末間の同期はなく、閲覧データを削除すると消えます。Azure の実際の設定・疎通結果を自動判定する機能ではありません。
+
+Markdown が原本です。本文・所属見出しが変わった手順は新しいチェック項目になります。Pages の公開対象は受講者向け資料のみですが、公開リポジトリ内の講師用資料へのアクセスを制限するものではありません。
+
+<details>
+<summary>Pages 版の公開・ローカル確認（管理者向け）</summary>
+
+- 初回はリポジトリの Settings → Pages → Build and deployment → Source を **GitHub Actions** にします。
+- `main` への push でテスト・ビルド・公開します。初回設定後に必要なら Actions → Publish lab guide → Run workflow を実行します。
+- ローカルは Node.js 22 以降で `npm ci` → `npm test` → `npm run build`。`python -m http.server 8000 --directory _site` を実行し、`http://localhost:8000` を開きます。
+- 生成物は `_site`。講師用資料を含むリポジトリ全体を公開ディレクトリに指定しないでください。
+
+</details>
+
 # パート別ガイド
 
 各パートは個別の Markdown ファイルに分かれています。最初に全体設計と準備を確認し、Lab 1 から順番に進めてください。各ファイルの冒頭から目次・全体設計・参考資料に移動でき、末尾から前後のパートへ進めます。

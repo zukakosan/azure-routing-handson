@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}} | Azure Networking ハンズオン</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("scoutTheme");
+      const theme = param === "light" || param === "dark"
+        ? param : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>{{STYLE}}</style>
+</head>
+<body>
+  <a class="skip-link" href="#content">本文へ移動</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="{{HOME}}">AZURE NETWORKING<span>Hub-Spoke ハンズオン</span></a>
+      <nav aria-label="パート一覧"><ol class="parts">{{NAV}}</ol></nav>
+    </aside>
+    <main>
+      <section class="progress-panel" aria-label="学習の進捗">
+        <div class="progress-heading">
+          <label for="reading-progress" id="progress-label">チェックして進捗を記録</label>
+          <output id="progress-count" aria-live="polite"></output>
+        </div>
+        <progress id="reading-progress" max="1" value="0"></progress>
+        <p id="overall-progress"></p>
+        <p class="storage-note">操作のチェックはこのブラウザーに自動保存します。端末間の同期はなく、閲覧データを削除すると消えます。Azure の実際の状態を自動確認するものではありません。</p>
+        <button id="reset-progress" type="button" disabled>チェックをリセット</button>
+        <p id="storage-error" role="alert" hidden></p>
+        <noscript><p>チェックの保存には JavaScript を有効にしてください。手順書はそのまま閲覧できます。</p></noscript>
+      </section>
+      {{TOC}}
+      <article id="content" tabindex="-1">{{CONTENT}}</article>
+    </main>
+  </div>
+  <script type="application/json" id="lab-config">{{CONFIG}}</script>
+  <script>{{SCRIPT}}</script>
+</body>
+</html>

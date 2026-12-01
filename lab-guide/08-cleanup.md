@@ -8,7 +8,7 @@
 
 1. 必要な baseline・復旧記録を保存します。パスワード等は保存しません。
 2. Optional Challenges の設定が残っていないことを確認します。
-3. 講師から環境保持の指示がなければ、Portal → Resource groups → **自分の `rg-aznet-lab-xx`** を開きます。
+3. 講師から環境保持の指示がなければ、Portal → Resource groups → **自分の `rg-aznet-lab-xxx`** を開きます。
 4. Resource 一覧を見て、Firewall、Bastion、VM、Disk、Public IP、workspace が自分専用か確認します。
 5. **Delete resource group / リソース グループの削除** → 正確な RG 名を入力 → 削除確認。
 6. 通知と Resource groups 一覧を更新し、削除完了を確認します。失敗時は Deployment / Activity log の対象エラー、Resource lock、依存リソースを確認して講師に連絡します。
