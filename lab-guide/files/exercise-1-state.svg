@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="620" viewBox="0 0 1080 620" role="img" aria-labelledby="title description">
+  <title id="title">演習 1 終了時の構成</title>
+  <desc id="description">東日本のリソースグループ内に、相互接続されていないハブと二つのスポークがある。ハブには未使用の default と AzureFirewallSubnet があり、Firewall はデプロイ要求済みだが完了待ちでもよい。各スポークには NSG を関連付けたワークロードサブネットとパブリック IP のない VM がある。両 VM は各スポークの Bastion Developer で接続確認済み。VNet ピアリングと UDR は未設定。</desc>
+  <style>
+    text { font-family: "Segoe UI", "Yu Gothic", Meiryo, sans-serif; fill: #242424; font-size: 19px; }
+    .title { font-size: 28px; font-weight: 600; }
+    .heading { font-size: 22px; font-weight: 600; }
+    .name { font-size: 18px; }
+    .small { font-size: 17px; }
+    .frame { fill: none; stroke: #919191; stroke-width: 2; }
+    .vnet { fill: none; stroke: #0078d4; stroke-width: 2; }
+    .subnet { fill: none; stroke: #919191; stroke-width: 1.5; }
+    .resource { fill: #cfe4fa; stroke: #0078d4; stroke-width: 1.5; }
+  </style>
+  <rect width="1080" height="620" fill="#ffffff"/>
+  <text x="30" y="40" class="title">演習 1 終了時の構成</text>
+  <rect x="20" y="60" width="1040" height="38" rx="6" fill="#fff4ce"/>
+  <text x="540" y="86" text-anchor="middle">3 つの VNet は未接続 ／ ピアリング・UDR は未設定</text>
+
+  <rect x="20" y="115" width="1040" height="485" rx="8" class="frame"/>
+  <text x="40" y="145" class="heading">東日本 ／ rg-aznet-lab-xxx</text>
+
+  <rect x="40" y="170" width="320" height="340" rx="8" class="vnet"/>
+  <text x="60" y="202" class="heading">ハブ</text>
+  <text x="60" y="230" class="name">vnet-hub-xxx ／ 10.0.0.0/16</text>
+  <rect x="55" y="250" width="290" height="70" rx="6" class="subnet"/>
+  <text x="70" y="278">default（未使用）</text>
+  <text x="70" y="304" class="name">10.0.0.0/24</text>
+  <rect x="55" y="340" width="290" height="150" rx="6" class="subnet"/>
+  <text x="70" y="370">AzureFirewallSubnet</text>
+  <text x="70" y="398" class="name">10.0.1.0/26</text>
+  <rect x="70" y="413" width="260" height="62" rx="6" fill="#fff4ce" stroke="#f7630c"/>
+  <text x="200" y="439" text-anchor="middle" class="name">afw-hub-xxx</text>
+  <text x="200" y="463" text-anchor="middle" class="small">デプロイ要求済み・完了待ち可</text>
+
+  <rect x="380" y="170" width="320" height="340" rx="8" class="vnet"/>
+  <text x="400" y="202" class="heading">スポーク 1</text>
+  <text x="400" y="230" class="name">vnet-spoke1-xxx ／ 10.1.0.0/16</text>
+  <rect x="395" y="250" width="290" height="240" rx="6" class="subnet"/>
+  <text x="410" y="280">snet-workload-xxx</text>
+  <text x="410" y="308" class="name">10.1.0.0/24</text>
+  <text x="410" y="340" class="small">関連 NSG: nsg-spoke1-xxx</text>
+  <rect x="410" y="360" width="260" height="100" rx="6" class="resource"/>
+  <text x="540" y="391" text-anchor="middle">vm-spoke1-xxx</text>
+  <text x="540" y="419" text-anchor="middle" class="small">プライベート IP のみ</text>
+  <text x="540" y="445" text-anchor="middle" class="small">動的割り当て</text>
+
+  <rect x="720" y="170" width="320" height="340" rx="8" class="vnet"/>
+  <text x="740" y="202" class="heading">スポーク 2</text>
+  <text x="740" y="230" class="name">vnet-spoke2-xxx ／ 10.2.0.0/16</text>
+  <rect x="735" y="250" width="290" height="240" rx="6" class="subnet"/>
+  <text x="750" y="280">snet-workload-xxx</text>
+  <text x="750" y="308" class="name">10.2.0.0/24</text>
+  <text x="750" y="340" class="small">関連 NSG: nsg-spoke2-xxx</text>
+  <rect x="750" y="360" width="260" height="100" rx="6" class="resource"/>
+  <text x="880" y="391" text-anchor="middle">vm-spoke2-xxx</text>
+  <text x="880" y="419" text-anchor="middle" class="small">プライベート IP のみ</text>
+  <text x="880" y="445" text-anchor="middle" class="small">動的割り当て</text>
+
+  <text x="40" y="548">両 VM：各スポークの Bastion Developer で接続確認済み</text>
+  <text x="40" y="578" class="small">Firewall の完了確認・ルール設定は演習 3、経路の設定は演習 4 で実施します。</text>
+</svg>
