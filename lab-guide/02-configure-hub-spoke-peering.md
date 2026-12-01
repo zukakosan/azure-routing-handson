@@ -74,7 +74,7 @@ $ErrorActionPreference = 'Stop'
 $result = Install-WindowsFeature -Name Web-Server -IncludeManagementTools
 if (-not $result.Success) { throw 'IIS installation failed. Stop and contact the instructor.' }
 if ($result.RestartNeeded -eq 'Yes') { throw 'Restart the VM, reconnect, then rerun this setup.' }
-Set-Content -Path 'C:\inetpub\wwwroot\iisstart.htm' -Value ("Azure Networking Lab - " + $env:COMPUTERNAME)
+Set-Content -Path 'C:\inetpub\wwwroot\iisstart.htm' -Value ("Response from: " + $env:COMPUTERNAME)
 New-NetFirewallRule -Name 'AzureNetworkingLab-HTTP' -DisplayName 'Azure Networking Lab HTTP' `
     -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -Profile Any
 Start-Service W3SVC
@@ -84,7 +84,9 @@ curl.exe --noproxy "*" --fail --max-time 10 http://127.0.0.1/
 if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 ```
 
-4. `W3SVC = Running`、TCP/80 の待ち受け、`Azure Networking Lab - vm-spoke1-xxx` 相当の文字列を確認します。Windows のコンピューター名の大文字・小文字は問いません。
+応答文字列だけ変更する場合は、スクリプト中の `Set-Content` の行だけを両 VM で実行します。
+
+4. `W3SVC = Running`、TCP/80 の待ち受け、`Response from: vm-spoke1-xxx` の応答を確認します。`Response from:` の後ろは、応答を返した VM の名前です。Windows のコンピューター名の大文字・小文字は問いません。
 5. `vm-spoke2-xxx` にも Bastion で接続し、同じスクリプトを実行して、自身の VM 名の HTTP 応答を確認します。
 
 **理由:** 相手に待受がない状態では、正しいネットワークでも TCP 接続に失敗します。両 VM の localhost 成功を先に確認し、以後の失敗を単なる「サーバー未準備」と混同しないようにします。

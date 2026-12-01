@@ -37,7 +37,14 @@ curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.2.0.4
 if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 ```
 
-2. `TcpTestSucceeded: True` と、**相手 `vm-spoke2-xxx`** の文字列を確認。
+2. `TcpTestSucceeded: True` と、次の HTTP 応答を確認します。`Response from:` の後ろが **接続先の VM 2** の名前であれば、VM 2 の IIS から応答が返っています。
+
+```text
+Response from: vm-spoke2-xxx
+```
+
+`xxx` は自分の識別子に読み替えます。VM 名が大文字で表示されても問題ありません。
+
 3. VM 2 からも同様に実行します。
 
 ```powershell
@@ -47,7 +54,13 @@ curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.1.0.4
 if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
 ```
 
-4. 両方向のテスト開始時刻と結果を保存します。先頭の出力は **UTC（末尾が `Z`）**であり、ファイアウォールログの `TimeGenerated` と比較できます。これらは毎回新しい TCP 接続で実行します。
+4. `TcpTestSucceeded: True` と、今度は **接続先の VM 1** の名前が返ることを確認します。
+
+```text
+Response from: vm-spoke1-xxx
+```
+
+5. 両方向のテスト開始時刻と結果を保存します。先頭の出力は **UTC（末尾が `Z`）**であり、ファイアウォールログの `TimeGenerated` と比較できます。これらは毎回新しい TCP 接続で実行します。
 
 ping / ICMP は本演習の許可条件ではありません。ping の失敗だけでネットワーク障害と判断しないでください。
 
