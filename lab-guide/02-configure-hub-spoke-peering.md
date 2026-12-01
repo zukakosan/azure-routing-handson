@@ -1,0 +1,129 @@
+[目次](../Azure-Networking-Lab-Guide.md) | [全体設計と準備](./00-overview.md) | [参考資料](./09-references.md)
+
+---
+
+# Lab 2 - Configure Hub-Spoke peering
+
+## Objective
+
+Hub と各 Spoke の Peering を構成し、Peering が推移的ではないことを確認します。
+
+## Architecture / Current State
+
+3 VNet は独立しています。終了時は Hub–Spoke が接続されますが、Spoke 同士の直接 Peering や UDR はまだありません。
+
+## Estimated Time
+
+20 分。
+
+## What you will learn
+
+- 1 組の Peering に双方向の設定が必要なこと
+- Forwarded traffic と Gateway transit の違い
+- 管理経路が使えることと Spoke 間通信が使えることは別であること
+
+## Step-by-step Azure Portal instructions
+
+### 2.1 Hub–Spoke 1 の双方向 Peering を作成する
+
+1. `vnet-hub` → `Peerings / ピアリング` → Add。
+2. 接続先 Subscription = 本 Lab、Virtual network = `vnet-spoke1`。
+3. 名前は「どちらの VNet に保存されるリンクか」を確認して入力します。Portal が Local / Remote の順を変えても、次の対応にします。
+
+| 保存先 VNet | Peering 名 | 接続先 |
+|---|---|---|
+| `vnet-hub` | `hub-to-spoke1` | `vnet-spoke1` |
+| `vnet-spoke1` | `spoke1-to-hub` | `vnet-hub` |
+
+4. **両側**の設定を次のようにします。画面が “Allow ... to receive forwarded traffic from ...” と表示する場合も、両側の受け入れを有効にします。[S2]
+
+| Option の意味 | 設定 | 理由 |
+|---|---|---|
+| 相手 VNet へのアクセス / Allow virtual network access | 両側 Allow / 有効 | Hub と Spoke の直接通信、Firewall / Bastion への到達に必要 |
+| 相手 VNet から転送されたトラフィックの受信 / Allow forwarded traffic | 両側 Allow / 有効 | 別 Spoke が送信元のまま Hub の Firewall から転送される通信を受け入れる。今回 Hub 側も有効に統一 |
+| Gateway / Route Server による転送 / Gateway transit | 無効 | VPN Gateway / Route Server は存在しない |
+| 相手の Gateway / Route Server を使用 / Use remote gateways | 無効 | Azure Firewall はこの設定で共有する Gateway ではない |
+
+5. Add。`vnet-hub` と `vnet-spoke1` の Peerings をそれぞれ開き、相互に **Connected** と表示されることを確認します。
+
+> Portal から両側を同時作成できた場合、逆向きをもう一度 Add しません。一方向だけ作成された場合は、接続先 VNet から逆向きリンクを作成して Connected にします。
+
+### 2.2 Hub–Spoke 2 も作成する
+
+同じ操作で接続先 = `vnet-spoke2`、名前 = `hub-to-spoke2` / `spoke2-to-hub`。設定は 2.1 と同じです。
+
+1. Hub に 2 行、各 Spoke に 1 行、合計 4 オブジェクトが存在することを確認。
+2. 各行を開き、アクセスと転送の許可、Gateway 関連が無効であることを照合。
+3. **Spoke 1–Spoke 2 の Peering は追加しないでください。**
+
+### 2.3 Bastion で入り、両 VM に HTTP の待受を用意する
+
+1. `vm-spoke1` → `Connect / 接続` → Bastion を選択します。
+2. 既存の Hub の `bas-hub` が選択されていることを確認。新規 Bastion のデプロイボタンは押しません。
+3. 認証 = VM のローカル管理者、Username = `azurelab`、Password = 作成時の値 → Connect。
+4. 新しいブラウザータブで VM の Desktop が開いたら、Windows PowerShell を**管理者として実行**します。
+5. 次を貼り付けて実行します。これは Azure CLI ではなく、Portal の Bastion 内で行うゲスト OS の初期設定です。
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$result = Install-WindowsFeature -Name Web-Server -IncludeManagementTools
+if (-not $result.Success) { throw 'IIS installation failed. Stop and contact the instructor.' }
+if ($result.RestartNeeded -eq 'Yes') { throw 'Restart the VM, reconnect, then rerun this setup.' }
+Set-Content -Path 'C:\inetpub\wwwroot\iisstart.htm' -Value ("Azure Networking Lab - " + $env:COMPUTERNAME)
+New-NetFirewallRule -Name 'AzureNetworkingLab-HTTP' -DisplayName 'Azure Networking Lab HTTP' `
+    -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -Profile Any
+Start-Service W3SVC
+Get-Service W3SVC
+Get-NetTCPConnection -LocalPort 80 -State Listen
+curl.exe --noproxy "*" --fail --max-time 10 http://127.0.0.1/
+if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
+```
+
+6. `W3SVC = Running`、TCP/80 の Listen、`Azure Networking Lab - vm-spoke1` 相当の文字列を確認します。Windows のコンピューター名の大文字・小文字は問いません。
+7. `vm-spoke2` も別タブで Bastion 接続し、同じスクリプトを実行。自身の VM 名の HTTP 応答を確認します。
+
+**理由:** 相手に待受がない状態では、正しいネットワークでも TCP 接続に失敗します。両 VM の localhost 成功を先に確認し、以後の失敗を単なる「サーバー未準備」と混同しないようにします。
+
+> 再実行時、同名の Windows Firewall ルールが既に存在する場合は、そのルールが有効・TCP/80・Allow であることを `Get-NetFirewallRule -Name AzureNetworkingLab-HTTP` と `Get-NetFirewallPortFilter` で確認し、`New-NetFirewallRule` 行のみ省いてください。エラーを無視して続行しないでください。IIS は通常イメージ内の機能で導入できます。ソース不足などで導入できない場合は講師に連絡し、ルーティングの障害として扱いません。
+
+### 2.4 Peering の非推移性を確認する
+
+1. VM 1 の PowerShell で実行します。
+
+```powershell
+Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
+```
+
+2. この段階では `TcpTestSucceeded: False` が期待値です。両 VM の localhost は成功していることを併せて確認します。
+3. Portal 検索 → `Network Watcher` → `Next hop / 次ホップ`。
+4. Source VM = `vm-spoke1`、NIC = 記録した NIC、Source IP = `10.1.1.4`、Destination IP = `10.2.1.4` → Next hop を実行。
+5. UDR 等がない本構成では `10.0.0.0/8` の System Route により **Next hop = None** が期待値です。
+6. Destination を **実際の `<FW_PRIVATE_IP>`** に変更して再実行。Hub 宛ては Virtual network peering 相当の経路になります。Firewall 自体が TCP/80 で応答するという意味ではありません。
+
+**確認する問い:** 「Hub と各 Spoke が Connected なのに、なぜ VM 1 から VM 2 に届かないのか」を自分の言葉で説明してください。
+
+## Checkpoint
+
+- [ ] 4 オブジェクトが Connected。Spoke 間の直接 Peering はない。
+- [ ] 両 VM に Bastion 接続でき、各 localhost:80 が成功。
+- [ ] VM 1 → VM 2 は未到達、Hub 宛てと別 Spoke 宛てでは選ばれる経路が異なる。
+
+## Expected Result
+
+**A↔Hub と Hub↔B が接続されても、A↔B は自動接続されません。** Cold start で Firewall がまだ作成中の場合、2.4 の Hub 宛て確認は作成完了後に行います。
+
+## Key Concept
+
+VNet Peering は **non-transitive（非推移的）** です。Forwarded traffic を Allow にするだけでも Spoke 間のルートは生成されません。転送する Firewall と、それを指す UDR の両方が必要です。[S2][S3]
+
+## Troubleshooting Tip
+
+Peering が Initiated のままなら逆方向リンクと権限を確認。Bastion 接続失敗なら Basic SKU、Peering、NSG の `10.0.1.0/26 → TCP/3389`、VM の起動状態を確認します。RDP を Internet 全体に開放して回避しないでください。
+
+## Optional Challenge
+
+本章は追加構成なし。「Forwarded traffic を有効にする」と「経路を作る」の役割の違いを説明してください。
+
+---
+
+[前のパート: Lab 1 - Build the virtual networks](./01-build-virtual-networks.md) | [次のパート: Lab 3 - Deploy Azure Firewall](./03-deploy-azure-firewall.md)
