@@ -70,7 +70,7 @@
 | Azure Firewall | `afw-hub-xxx` | 1 | 標準 / 仮想ネットワーク配置 / ポリシー管理 |
 | ファイアウォール ポリシー | `afwp-hub-xxx` | 1 | 標準、親ポリシーなし |
 | ファイアウォールのパブリック IP | `pip-afw-hub-xxx` | 1 | 標準 / 静的 / IPv4 |
-| Azure Bastion | 各スポークで作成された名前を記録 | 2 | **開発者 SKU**、各仮想ネットワーク内の VM の管理用 |
+| Azure Bastion | 各スポークで利用開始 | 2 | **開発者 SKU**、各仮想ネットワーク内の VM の管理用 |
 | VM | `vm-spoke1-xxx`, `vm-spoke2-xxx` | 2 | Windows Server 2025 Datacenter Azure Edition、デスクトップ エクスペリエンス、x64 Gen2 |
 | NIC | VM 作成時に生成された NIC | 2 | VM のネットワーク画面から確認。パブリック IP なし |
 | OS ディスク | VM 作成時に生成されたマネージドディスク | 2 | Standard SSD（ローカル冗長ストレージ） |
@@ -173,9 +173,6 @@
 |---|---|
 | 識別子（`xxx` に置き換える値） | |
 | サブスクリプション / RG / リージョン | |
-| VM 1 / NIC 実名 / IP | |
-| VM 2 / NIC 実名 / IP | |
-| 各スポークの Bastion 実名 / RG / SKU = 開発者 | |
 | ファイアウォールのプライベート IP `<FW_PRIVATE_IP>` | |
 | ファイアウォールのリソース ID `<FW_RESOURCE_ID>`（ログの対象識別用） | |
 | ファイアウォールのパブリック IP / ポリシー | |
