@@ -39,7 +39,7 @@ Hub と各 Spoke の Peering を構成し、Peering が推移的ではないこ�
 
 | Option の意味 | 設定 | 理由 |
 |---|---|---|
-| 相手 VNet へのアクセス / Allow virtual network access | 両側 Allow / 有効 | Hub と Spoke の直接通信、Firewall / Bastion への到達に必要 |
+| 相手 VNet へのアクセス / Allow virtual network access | 両側 Allow / 有効 | Hub と Spoke の直接通信、Firewall への到達に必要。Developer の管理接続は各 Spoke 内で行う |
 | 相手 VNet から転送されたトラフィックの受信 / Allow forwarded traffic | 両側 Allow / 有効 | 別 Spoke が送信元のまま Hub の Firewall から転送される通信を受け入れる。今回 Hub 側も有効に統一 |
 | Gateway / Route Server による転送 / Gateway transit | 無効 | VPN Gateway / Route Server は存在しない |
 | 相手の Gateway / Route Server を使用 / Use remote gateways | 無効 | Azure Firewall はこの設定で共有する Gateway ではない |
@@ -59,8 +59,8 @@ Hub と各 Spoke の Peering を構成し、Peering が推移的ではないこ�
 ### 2.3 Bastion で入り、両 VM に HTTP の待受を用意する
 
 1. `vm-spoke1` → `Connect / 接続` → Bastion を選択します。
-2. 既存の Hub の `bas-hub` が選択されていることを確認。新規 Bastion のデプロイボタンは押しません。
-3. Protocol = **RDP**、Port = **3389**、認証 = **Username and password**、Username = `azurelab`、Password = 作成時の値 → Connect。Microsoft Entra 認証や IP-based connection は選びません。
+2. Lab 1 で利用開始した **同じ `vnet-spoke1` の Developer** を使用します。Hub の Bastion や有料 SKU は選びません。
+3. 接続は **RDP / TCP/3389**、認証 = **Username and password**、Username = `azurelab`、Password = 作成時の値 → Connect。Developer の画面で Protocol / Port 欄がなければ既定の Windows 接続を使います。Microsoft Entra 認証や IP-based connection は選びません。
 4. 新しいブラウザータブで VM の Desktop が開いたら、Windows PowerShell を**管理者として実行**します。
 5. 次を貼り付けて実行します。これは Azure CLI ではなく、Portal の Bastion 内で行うゲスト OS の初期設定です。
 
@@ -82,7 +82,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 ```
 
 6. `W3SVC = Running`、TCP/80 の Listen、`Azure Networking Lab - vm-spoke1` 相当の文字列を確認します。Windows のコンピューター名の大文字・小文字は問いません。
-7. `vm-spoke2` も別タブで Bastion 接続し、同じスクリプトを実行。自身の VM 名の HTTP 応答を確認します。
+7. 記録後に VM 1 の Bastion 接続を切断し、`vm-spoke2` へ同じ `vnet-spoke2` の Developer で接続します。同じスクリプトを実行し、自身の VM 名の HTTP 応答を確認します。接続切断後も IIS は動き続けるため、VM 自体は停止しません。
 
 **理由:** 相手に待受がない状態では、正しいネットワークでも TCP 接続に失敗します。両 VM の localhost 成功を先に確認し、以後の失敗を単なる「サーバー未準備」と混同しないようにします。
 
@@ -90,7 +90,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 
 ### 2.4 Peering の非推移性を確認する
 
-1. VM 1 の PowerShell で実行します。
+1. VM 2 の Bastion 接続を切断し、VM 1 に Developer で再接続します。VM 1 の PowerShell で実行します。
 
 ```powershell
 Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
@@ -112,7 +112,7 @@ Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
 
 ## Expected Result
 
-**A↔Hub と Hub↔B が接続されても、A↔B は自動接続されません。** 本章は Firewall の Private IP や作成完了に依存しません。Bastion の作成と Peering は VM 操作前に完了している必要があります。
+**A↔Hub と Hub↔B が接続されても、A↔B は自動接続されません。** 本章は Firewall の Private IP や作成完了に依存しません。各 Spoke の Developer からの管理接続が成功しても、Spoke 間の経路ができたことにはなりません。
 
 ## Key Concept
 
@@ -120,7 +120,7 @@ VNet Peering は **non-transitive（非推移的）** です。Forwarded traffic
 
 ## Troubleshooting Tip
 
-Peering が Initiated のままなら逆方向リンクと権限を確認。Bastion 接続失敗なら Basic SKU、Peering、NSG の `10.0.1.0/26 → TCP/3389`、VM の起動状態を確認します。RDP を Internet 全体に開放して回避しないでください。
+Peering が Initiated のままなら逆方向リンクと権限を確認。Bastion 接続失敗なら東日本・Developer・対象 VM と同じ VNet・既存セッションの切断・VM の起動状態・1.4 の RDP 許可・ゲスト OS の RDP 設定を確認します。Developer の接続先を Hub に変更したり、RDP を Internet 全体に開放したりして回避しないでください。
 
 ## Optional Challenge
 

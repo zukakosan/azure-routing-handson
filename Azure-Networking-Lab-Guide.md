@@ -4,6 +4,7 @@
 
 対象: Azure Networking 初心者～中級者 / 操作の中心: Azure Portal  
 標準時間: 180 分（推奨する事前準備あり。発展問題は時間外）  
+リージョン: 東日本（Japan East） / 管理接続: 各 Spoke の Azure Bastion Developer  
 公式情報の確認日: 2026 年 12 月 1 日
 
 > **このガイドの使い方**  
@@ -31,7 +32,7 @@
 | [Cleanup](./lab-guide/08-cleanup.md) | 専用リソースの削除と結果確認 | 10 分 |
 | [参考資料](./lab-guide/09-references.md) | Microsoft Learn の公式資料・検証範囲 | 随時参照 |
 
-予備 10 分を含めて **180 分**です。Hub・Firewall・Bastion 等の推奨事前準備については、[全体設計と準備](./lab-guide/00-overview.md) を確認してください。
+予備 10 分を含めて **180 分**です。Hub・Firewall 等の推奨事前準備については、[全体設計と準備](./lab-guide/00-overview.md) を確認してください。Bastion Developer は各 Spoke で受講者が利用を開始します。
 
 配布時は、この目次と [lab-guide フォルダー](./lab-guide/) をセットにしてください。講師用ガイドは別管理します。
 

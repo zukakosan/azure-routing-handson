@@ -35,7 +35,7 @@
 6. Gateway や別の経路を追加せず、Subnet の Route table を **`rt-spoke1`** に戻して Save。
 7. 双方向の TCP/80 と HTTP、Next hop を再確認します。
 
-**注意:** この操作では管理用の `/0` も外れるため、Run Command や拡張機能の外向き通信にも影響し得ます。復旧は VM 内ではなく Azure Portal の Subnet 設定で行えます。Hub への直接 Peering 経路を使う Bastion 接続は別経路です。
+**注意:** この操作では管理用の `/0` も外れるため、Run Command や拡張機能の外向き通信にも影響し得ます。復旧は VM 内ではなく Azure Portal の Subnet 設定で行えます。Developer の接続先は同じ Spoke の VM であり、Hub の Peering 経路ではありません。管理接続の結果も記録し、接続できなくても Portal から元の関連付けへ戻します。
 
 **考察:** `to-spoke2-via-fw` の `/16` だけを削除し、`default-via-fw` の `/0` を残した場合、本構成では Firewall に転送され続ける場合があります。「ルートを 1 本削除すれば必ず障害になる」とは限りません。実際に選択される経路を見て判断してください。
 

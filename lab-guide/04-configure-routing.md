@@ -84,7 +84,9 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 | vnet-spoke1 / snet-workload | `nsg-spoke1` | `rt-spoke1` |
 | vnet-spoke2 / snet-workload | `nsg-spoke2` | `rt-spoke2` |
 
-**理由:** Route Table の経路は、関連付けた Subnet 内の NIC に適用されます。作成しただけでは有効になりません。Hub の AzureFirewallSubnet や AzureBastionSubnet にこれらの Route Table を関連付けないでください。
+6. 管理接続も再確認します。各 VM に Developer で **新規に接続し直し**、UDR 設定後も管理できることを確認してください。失敗した場合はエラーと変更前後の NSG / Route を保存し、講師と確認してから進みます。既存セッションが残っているだけでは再接続成功の証明にしません。
+
+**理由:** Route Table の経路は、関連付けた Subnet 内の NIC に適用されます。作成しただけでは有効になりません。Hub の AzureFirewallSubnet にこれらの Route Table を関連付けないでください。Developer は専用 Subnet を持たないため、専用 Bastion の管理経路に関する説明をそのまま適用しません。
 
 ### 4.5 Network Watcher と診断方式を確認する
 
@@ -104,7 +106,7 @@ Windows のライセンス認証が Lab 4 前に未完了でも、Spoke 間の�
 | VM 1 からの宛先例 | 最も具体的な関連ルート | 予想 |
 |---|---|---|
 | `10.2.1.4` | User `10.2.0.0/16` | Firewall の Private IP |
-| Bastion の `10.0.1.x` | System `10.0.0.0/16` | Hub への Peering。管理通信は Firewall に迂回しない |
+| Hub 範囲内の `10.0.1.4`（経路照会用） | System `10.0.0.0/16` | Hub への Peering。この IP に実在する機器は不要 |
 | 一般の Public IP | User `0.0.0.0/0` | Firewall。接続可否は別途 Rule 次第 |
 
 **選択順序:** 本 Lab の通常の IPv4 経路では、まず宛先に一致するうち最長の Prefix を選び、同じ Prefix の競合では UDR → BGP → System の順です。`/16` は `/0` より具体的です。「UDR なら常にどの System Route よりも優先」とは覚えないでください。Service endpoint 等には別の優先規則がありますが、本 Lab では使いません。[S5]
@@ -114,6 +116,7 @@ Windows のライセンス認証が Lab 4 前に未完了でも、Spoke 間の�
 - [ ] 各 Route Table に相手 Spoke `/16` と管理用 `/0` がある。
 - [ ] すべて Next hop type = Virtual appliance、IP は Firewall の実測 Private IP。
 - [ ] 関連付けは Spoke と番号が一致し、各 snet-workload に適用されている。
+- [ ] UDR 設定後も、両 VM に各 Spoke の Developer で新規接続できる。
 - [ ] 診断方式を確認。Agent が必要な方式の場合のみ、両 VM の該当拡張機能が Succeeded。
 
 ## Expected Result
@@ -130,7 +133,7 @@ TCP には応答が必要です。Firewall が Stateful でも、不適切な復
 
 ## Optional Challenge
 
-追加変更なし。「`0.0.0.0/0` の UDR があっても Bastion 宛てが直接 Peering を通る理由」を Prefix の長さで説明してください。
+追加変更なし。「`0.0.0.0/0` の UDR があっても Hub の `10.0.1.4` 宛てが直接 Peering を通る理由」を Prefix の長さで説明してください。この IP は経路照会用で、Bastion の IP ではありません。
 
 ---
 

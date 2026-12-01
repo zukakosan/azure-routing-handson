@@ -9,7 +9,7 @@
 
 標準時間は説明 5 + Lab 1～6 の 35 / 20 / 20 / 20 / 25 / 35 + Cleanup 10 + 予備 10 = **180 分**です。Optional Challenges は別枠です。
 
-全員が Firewall / Bastion を当日ゼロから作る場合、210～240 分を計画してください。デプロイの完了時間は保証できません。3 時間枠では、受講者ごとに同一環境の Hub 側だけを事前準備します。
+全員が Firewall を含め当日ゼロから作る場合、実測前の計画値として 210～240 分を確保してください。デプロイの完了時間は保証できません。3 時間枠では、受講者ごとに同一環境の Hub 側だけを事前準備します。全リソースは **東日本 / Japan East**、Bastion は **各 Spoke の Developer** に統一します。
 
 ### 講師が事前に準備するもの
 
@@ -20,15 +20,15 @@
 | Provider / Policy / quota | Microsoft.Network / Compute / OperationalInsights / Insights の登録、必須タグ、Public IP 制約、VM 拡張制約、vCPU / Public IP 枠 |
 | 専用 RG | `rg-aznet-lab-xx`。受講者と 1:1 に対応 |
 | Hub VNet | `vnet-hub` / `10.0.0.0/16` |
-| Hub Subnet | `AzureFirewallSubnet` / `10.0.0.0/26`、`AzureBastionSubnet` / `10.0.1.0/26`。NSG / UDR なし |
+| Hub Subnet | `AzureFirewallSubnet` / `10.0.0.0/26`。NSG / UDR なし。AzureBastionSubnet は作成しない |
 | Firewall | `afw-hub` / Standard / VNet 配置。Management NIC・Forced tunneling・NAT Gateway 統合は無効 |
 | Firewall Policy | `afwp-hub` / Standard / 親 Policy なし / **学習用 Rule は未作成** |
 | Firewall Public IP | `pip-afw-hub` / Standard / Static / IPv4 |
-| Bastion | `bas-hub` / **Basic** / Hub 配置、`pip-bas-hub` / Standard / Static / IPv4 |
+| Bastion の事前確認 | 東日本で Developer を利用できること。各 Spoke で当日利用開始し、Hub 配置・専用 Subnet・Bastion 用 Public IP は使わない |
 | ログ基盤 | `law-aznet-lab-xx` と Firewall の `diag-afw-to-law`。`AZFWNetworkRule` の構造化カテゴリ、Resource specific |
 | Network Watcher | 開催 Subscription / Region で Enabled。共有リソースの所有者を把握 |
 
-作成の具体的な Portal 入力値は受講者ガイドの 1.1、1.2、1.6、3.1、3.4 を使用します。別のサンプル環境を作るのではありません。当日も同じ RG / Hub を使います。
+作成の具体的な Portal 入力値は受講者ガイドの 1.1、1.2、3.1、3.4 を使用します。Developer の利用開始は 1.6 です。別のサンプル環境を作るのではありません。当日も同じ RG / Hub を使います。Public IP の枠は Firewall 用 1 個を確保します。
 
 ### Network Watcher が専用 RG の外にある場合の診断権限
 
@@ -53,7 +53,7 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 - 両 Spoke VNet と Workload Subnet
 - 両 NSG と Subnet 関連付け、VM / NIC / Disk、Static Private IP
 - 2 組 4 方向の Peering、Forwarded traffic
-- Bastion 経由の IIS 初期設定と localhost 確認
+- 各 Spoke の Bastion Developer の利用開始、順番に VM 接続、IIS 初期設定と localhost 確認
 - 双方向の Network Rule、管理用 AzureCloud:443、Windows KMS 用 AzureCloud:1688 Rule
 - 2 Route Table、相手 Spoke `/16` と管理用 `/0`、Subnet 関連付け
 - Connection troubleshoot の診断方式の確認。Network Watcher Agent は使用する診断が要求する場合だけ導入
@@ -67,9 +67,10 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 
 開催用と同じ制約の、**他業務に影響しない専用のリハーサル RG** で実施します。参加者用環境へ、検証用の Spoke / UDR / Rule を不用意に残さないでください。
 
-- [ ] Region と VM サイズの割当枠・配置可否、Windows Server 2022 の GUI ありイメージを確認。
+- [ ] 東日本で Developer、Firewall Standard、VM サイズの利用可否・割当枠と、Windows Server 2022 の GUI ありイメージを確認。
 - [ ] VNet / VM 作成の Private subnet の UI と既定値を確認。
-- [ ] VM Public IP なしで、Hub Bastion Basic から Peered Spoke の両 VM に接続できる。
+- [ ] VM Public IP なしで、各 Spoke の Developer から同じ VNet の VM に順番に接続できる。専用 Subnet / Bastion 用 Public IP はない。
+- [ ] Developer の RDP 許可は受講者ガイド 1.4 の Lab 用設定で確認。`VirtualNetwork` は Bastion 専用の送信元タグではなく、Peering / UDR で範囲が変わることを説明。固定送信元 IP を推測せず、接続できなければ開催前に解決する。
 - [ ] NSG は Workload Subnet のみに関連付け、NIC の NSG はなし。
 - [ ] IIS が組織指定イメージでインストールできる。追加ソースや再起動が必要なら開催前に対応を設計。
 - [ ] 両 VM の TCP/80 Listen と localhost HTTP を確認。
@@ -77,6 +78,7 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 - [ ] Lab 2 の Hub 宛て Next hop は経路照会用 `10.0.1.4` で確認でき、まだ作成していない Firewall の Private IP に依存しない。
 - [ ] Firewall Policy / Private ranges は既定、Private 宛て Network Rule 通信の送信元が元の VM IP であることをログで確認。
 - [ ] `/16` と `/0` を両 Spoke に関連付けると、両方向の新規 TCP/80・HTTP が成功。
+- [ ] UDR 設定後も Developer の既存接続を切断して両 VM への新規接続に成功。障害中・復旧後も再接続を確認し、接続が残っているだけで成功としない。
 - [ ] AzureCloud:443 の管理許可と明示的 outbound の下で、必要な管理通信が成功。拡張機能の HostGAPlugin 経由の通信と、拡張機能自身の Public 通信要件を区別。
 - [ ] Windows ライセンス認証の `azkms.core.windows.net:1688` が許可され、OS 認証を確認できる。広い AzureCloud 許可は Lab 専用の簡略化と説明。
 - [ ] VM Agent は Ready。Connection troubleshoot は agentless 対応を踏まえて使用方式を決め、必要な場合だけ Network Watcher Agent の Succeeded を確認。
@@ -118,7 +120,7 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 1. Next hop = None は意図的に破棄する経路であり、未使用の「誤った IP」の存在確認やサービスの IP 割当状況に依存しません。
 2. より具体的な `/16` が選ばれるため、正常な `/0 → Firewall` が残っていても対象フローは失敗し、Longest Prefix Match を体験できます。
 3. 既存 Route 1 個の変更であり、元の Virtual appliance / 実測 Private IP に戻すだけで復旧できます。
-4. Hub 宛て Peering と管理用 `/0` は残るため、Bastion 管理や診断基盤への影響を限定できます。
+4. 管理用 `/0` や NSG は変更せず、Spoke 間の `/16` だけを変更します。Developer の接続先は各 Spoke 内の VM です。管理接続と診断基盤もリハーサルで確認し、Hub Bastion の Peering 経路で管理しているとは説明しません。
 5. Next hop / Effective Routes に具体的な差が現れ、NSG が Allow のままであることとの比較が明確です。
 
 ### 他の候補を本編にしない理由
@@ -160,7 +162,7 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 | 観測対象 | 期待する状態 | 解釈・指導上の注意 |
 |---|---|---|
 | 両 VM Running / localhost:80 | 成功 | サーバー未起動・IIS 未準備ではない |
-| Hub Bastion から両 VM の RDP | 原則継続可能 | Hub への Peering は別の、より具体的な経路 |
+| 各 Spoke の Developer から同じ VNet の VM への RDP | 継続・新規再接続を確認 | Spoke 間 TCP/80 とは別に確認する。Hub の Peering を使う管理経路ではない |
 | VM 1 → VM 2 の新規 TCP/80 / HTTP | 失敗 | Source 側の相手宛て `/16` が破棄 |
 | Connection troubleshoot | 到達不可または経路等の異常が示されることを確認し、実通信も失敗 | Agentless / Agent 使用、検査項目により表示は異なる。具体的な文言・ホップ表示は固定の採点条件にしない |
 | VM 1 の Next hop | **None**、Route Table = `rt-spoke1` | baseline の VirtualAppliance / Firewall IP と異なる |
