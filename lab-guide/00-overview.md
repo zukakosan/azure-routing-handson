@@ -71,7 +71,7 @@
 | ファイアウォール ポリシー | `afwp-hub-xxx` | 1 | 標準、親ポリシーなし |
 | ファイアウォールのパブリック IP | `pip-afw-hub-xxx` | 1 | 標準 / 静的 / IPv4 |
 | Azure Bastion | 各スポークで作成された名前を記録 | 2 | **開発者 SKU**、各仮想ネットワーク内の VM の管理用 |
-| VM | `vm-spoke1-xxx`, `vm-spoke2-xxx` | 2 | Windows Server 2022 Datacenter、デスクトップ エクスペリエンス、x64 Gen2 |
+| VM | `vm-spoke1-xxx`, `vm-spoke2-xxx` | 2 | Windows Server 2025 Datacenter Azure Edition、デスクトップ エクスペリエンス、x64 Gen2 |
 | NIC | VM 作成時に生成された NIC | 2 | 実名を記録。パブリック IP なし |
 | OS ディスク | VM 作成時に生成されたマネージドディスク | 2 | Standard SSD（ローカル冗長ストレージ） |
 | NSG | `nsg-spoke1-xxx`, `nsg-spoke2-xxx` | 2 | **サブネットのみに関連付け**。NIC に NSG を付けない |
@@ -153,7 +153,7 @@ Azure はサブネットの先頭 4 アドレスと末尾 1 アドレスを予�
 - `Microsoft.Network`、`Microsoft.Compute`、`Microsoft.OperationalInsights`、`Microsoft.Insights` のリソースプロバイダー登録。開始時にサブスクリプション → リソースプロバイダーで確認し、未登録なら権限を持つ管理者が登録を実行して登録済みを待ちます。
 - 共通リージョン: **東日本 / Japan East**。開始時にファイアウォール標準、Bastion 開発者 SKU、VM サイズの利用可否と割当上限を確認します。利用できない場合は開始を止めて講師に確認し、受講者の判断で別リージョンや有料 Bastion に変更しません。
 - VM は 2 台分の vCPU とファイアウォール用標準パブリック IP 1 個の枠。推奨サイズ `Standard_D2s_v5` × 2（計 4 vCPU）。開始時にサブスクリプション → 使用量とクォータ等でリージョン全体・対象 VM ファミリーの残り枠を確認します。代替サイズは講師が Windows 対応・機能・料金を確認して指定します。クォータ引き上げの承認や容量確保は当日中に終わるとは限りません。
-- Windows Server 2022 Datacenter **デスクトップ エクスペリエンス / 非 Core** の Marketplace イメージ。ポータルの名前が異なる場合は OS・世代・GUI の有無を確認。
+- Windows Server 2025 Datacenter Azure Edition、x64 Gen2、**デスクトップ エクスペリエンス / 非 Core** の Marketplace イメージ。ポータルの名前が異なる場合は OS・エディション・世代・GUI の有無を確認。
 - ブラウザーのポップアップと HTTPS/443 による Bastion 接続が組織ネットワークで許可されていること。
 - VM 管理者名 `azurelab` と、組織基準に沿う強い固有パスワードを受講者が管理。パスワードを記録表やスクリーンショットに含めないこと。
 - Azure Policy による作成拒否、必須タグ、パブリック IP 制限、VM 拡張機能制限を開始時に確認。拒否時にポリシーを無断で無効化しません。
