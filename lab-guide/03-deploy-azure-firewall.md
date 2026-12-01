@@ -94,10 +94,12 @@
 
 | 名前 | ソースの種類 | ソース | プロトコル | 宛先ポート | 宛先の種類（Destination Type） | ターゲット |
 |---|---|---|---|---|---|---|
-| `allow-vm-agent-https-xxx` | IP アドレス | `<VM1_PRIVATE_IP>,<VM2_PRIVATE_IP>` | TCP | `443` | サービス タグ | `AzureCloud` |
-| `allow-windows-kms-xxx` | IP アドレス | `<VM1_PRIVATE_IP>,<VM2_PRIVATE_IP>` | TCP | `1688` | サービス タグ | `AzureCloud` |
+| `allow-vm-agent-https` | IP アドレス | `<VM1_PRIVATE_IP>,<VM2_PRIVATE_IP>` | TCP | `443` | サービス タグ | `AzureCloud` |
+| `allow-windows-kms` | IP アドレス | `<VM1_PRIVATE_IP>,<VM2_PRIVATE_IP>` | TCP | `1688` | サービス タグ | `AzureCloud` |
 
-4. 複数ソースを個別の入力欄で指定する UI なら 2 個登録します。保存して更新成功を待ちます。
+4. 保存して更新成功を待ちます。
+
+![VM 管理用のネットワーク規則で両 VM から AzureCloud への TCP 443 と 1688 を許可](files/image-15.png)
 
 **理由と制約:** 実行コマンドの結果返却等に Azure のパブリック IP 宛て TCP/443、Azure パブリッククラウドの Windows ライセンス認証には `azkms.core.windows.net:1688` への通信が必要です。演習 4 の `0.0.0.0/0 → Firewall` と組み合わせます。TCP/443 の許可だけでは Windows の認証要件を満たしません。`AzureCloud` は Azure 全体の広い範囲であり、特定の管理サービスや KMS だけを意味しません。ソースを今回の 2 VM に絞った **演習専用の簡略化**で、本番向けの最小権限ルールではありません。Windows Update や一般 Web サイトへの通信を保証するものでもありません。[S9][S12]
 
@@ -109,8 +111,8 @@ Network Watcher エージェントを使用する診断では `169.254.169.254:8
 
 1. 検索 → `Log Analytics ワークスペース` → 作成。
 2. RG = 本演習、名前 = `law-aznet-lab-xxx`、リージョン = 共通リージョン → 作成。料金プランは標準の従量課金を使います。
-3. **ファイアウォール本体 `afw-hub-xxx`** → 監視 → `診断設定` → 診断設定の追加。
-4. 名前 = `diag-afw-to-law-xxx`。
+3. Azure portal でファイアウォール `afw-hub-xxx` を開き、左メニューの「監視」→「診断設定」→「診断設定の追加」を選択します。
+4. 「診断設定の名前」に `diag-afw-to-law-xxx` を入力します。
 5. ログで構造化ログの **Azure Firewall ネットワーク規則**（カテゴリ識別子 `AZFWNetworkRule`）を選択。旧形式のネットワーク規則ログと区別します。
 6. Log Analytics ワークスペースへの送信を有効 → 本演習のワークスペース。
 7. 宛先テーブル = **リソース固有** → 保存。
