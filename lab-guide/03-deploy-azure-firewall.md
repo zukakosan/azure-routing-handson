@@ -2,138 +2,140 @@
 
 ---
 
-# Lab 3 - Deploy Azure Firewall
+# 演習 3 - Azure Firewall のデプロイ
 
-## Objective
+## 目的
 
-Hub に Azure Firewall / Firewall Policy を用意し、両 Spoke から開始する TCP/80 の通信を明示的に許可します。
+ハブに Azure Firewall / ファイアウォール ポリシーを用意し、両スポークから開始する TCP/80 の通信を明示的に許可します。
 
-## Architecture / Current State
+## 構成と現在の状態
 
-Peering は完成していますが、Spoke 間通信はまだ未到達です。Firewall / 空の Policy / Public IP は、当日の Lab 1 でデプロイ要求を先行しています。本章で完了を確認して Policy を設定しても、Lab 4 の UDR までは通信は成立しません。
+ピアリングは完成していますが、スポーク間通信はまだ未到達です。ファイアウォール / 空のポリシー / パブリック IP は、当日の演習 1 でデプロイ要求を先行しています。本章で完了を確認してポリシーを設定しても、演習 4 の UDR までは通信は成立しません。
 
-## Estimated Time
+## 所要時間
 
-30 分。Lab 1 で先行した当日のデプロイの完了確認、ルール設定、ログ基盤の新規作成を行います。Firewall の待ち時間は Lab 1～2 の操作と重ねますが、この時点で未完了なら残りの待ち時間が加わります。
+30 分。演習 1 で先行した当日のデプロイの完了確認、ルール設定、ログ基盤の新規作成を行います。ファイアウォールの待ち時間は演習 1～2 の操作と重ねますが、この時点で未完了なら残りの待ち時間が加わります。
 
-## What you will learn
+## 学習内容
 
-- Firewall 本体と Firewall Policy の分離
-- Network Rule の送信元・宛先・Protocol・Port
+- ファイアウォール本体とファイアウォール ポリシーの分離
+- ネットワーク規則の送信元・宛先・プロトコル・ポート
 - ルールとルーティングは別の条件であること
 
-## Step-by-step Azure Portal instructions
+## Azure portal での操作手順
 
-### 3.1 Firewall と Policy をデプロイする
+### 3.1 ファイアウォールとポリシーをデプロイする
 
-**当日の先行操作:** Lab 1.2 の直後に、以下の **手順 1～3**で作成要求を送信し、Lab 1.3 に戻ります。Lab 2 終了後にこの章へ戻ったら、**手順 4 から再開**します。事前作成した環境を使うのではなく、同じ当日作成の Firewall を引き続き使います。
+**当日の先行操作:** 演習 1.2 の直後に、以下の **手順 1～3**で作成要求を送信し、演習 1.3 に戻ります。演習 2 終了後にこの章へ戻ったら、**手順 4 から再開**します。事前作成した環境を使うのではなく、同じ当日作成のファイアウォールを引き続き使います。
 
-すでに要求済みなら Create を繰り返さず、Portal の通知 / Deployments から該当の進行状況を開きます。先行操作を行っていなかった場合は手順 1 から作成しますが、その場合は本章でデプロイ待ちが発生します。
+すでに要求済みなら作成を繰り返さず、ポータルの通知 / デプロイから該当の進行状況を開きます。先行操作を行っていなかった場合は手順 1 から作成しますが、その場合は本章でデプロイ待ちが発生します。
 
-1. 上部検索 → `Firewalls / ファイアウォール` → Create。
+1. 上部検索 → `ファイアウォール` → 作成。
 2. 以下を入力します。
-![alt text](files/image.png)
+
 | 設定 | 値 |
 |---|---|
-| Subscription / RG / Region | 本 Lab の値 |
-| Name | `afw-hub-xxx` |
-| Firewall SKU / Tier | **Standard** |
-| Firewall management | Use a Firewall Policy to manage this firewall |
-| Firewall policy | Add new → `afwp-hub-xxx`、同じ Region / Standard、親 Policy なし |
-| Virtual network | Use existing → `vnet-hub-xxx` |
-| Subnet | `AzureFirewallSubnet` / `10.0.1.0/26`（専用 Subnet が認識されること。`default` は使わない） |
-| Public IP address | Add new → `pip-afw-hub-xxx`、Standard / Static / IPv4 |
-| Enable Firewall Management NIC / Forced tunneling | **無効** |
-| NAT Gateway の統合 | 無効 |
-| その他 | 本 Lab では追加機能を有効にしない |
+| サブスクリプション / RG / リージョン | 本演習の値 |
+| 名前 | `afw-hub-xxx` |
+| ファイアウォール SKU / レベル | **標準（Standard）** |
+| ファイアウォール管理 | ファイアウォール ポリシーを使用してこのファイアウォールを管理する |
+| ファイアウォール ポリシー | 新規追加 → `afwp-hub-xxx`、同じリージョン / 標準、親ポリシーなし |
+| 仮想ネットワーク | 既存のものを使用 → `vnet-hub-xxx` |
+| サブネット | `AzureFirewallSubnet` / `10.0.1.0/26`（専用サブネットが認識されること。`default` は使わない） |
+| パブリック IP アドレス | 新規追加 → `pip-afw-hub-xxx`、標準 / 静的 / IPv4 |
+| ファイアウォール管理 NIC を有効にする / 強制トンネリング | **無効** |
+| NAT ゲートウェイの統合 | 無効 |
+| その他 | 本演習では追加機能を有効にしない |
 
-3. Management NIC を使わない構成であることを確認し、Review + create → Create。
-4. Deployment が Succeeded になるまで待ちます。Firewall のデプロイは十数分以上になる場合もあり、固定の所要時間は保証されません。
-5. Firewall → Overview で **Private IP**、Public IP、Policy 名を記録します。Properties または JSON View 等から **Resource ID `<FW_RESOURCE_ID>`** も記録します。ログを自分の Firewall に限定するために使います。
+![Azure Firewall の作成画面。標準、既存ハブ仮想ネットワーク、ファイアウォール ポリシー、パブリック IP を指定](files/image.png)
+
+3. 管理 NIC を使わない構成であることを確認し、確認および作成 → 作成。
+4. デプロイが成功になるまで待ちます。ファイアウォールのデプロイは十数分以上になる場合もあり、固定の所要時間は保証されません。
+5. ファイアウォール → 概要で **プライベート IP**、パブリック IP、ポリシー名を記録します。プロパティまたは JSON ビュー等から **リソース ID `<FW_RESOURCE_ID>`** も記録します。ログを自分のファイアウォールに限定するために使います。
 6. 本書の `<FW_PRIVATE_IP>` を、その実測値として扱ってください。
 
-**理由:** Microsoft Learn の Portal Tutorial の「既存 VNet・専用 Subnet・Standard・Policy 管理・Public IP」という構成を、本 Lab の Hub-Spoke に適用します。[S4]
+**理由:** Microsoft Learn のポータルのチュートリアルの「既存仮想ネットワーク・専用サブネット・標準・ポリシー管理・パブリック IP」という構成を、本演習のハブアンドスポークに適用します。[S4]
 
-### 3.2 Spoke 間の Network Rule を作成する
+### 3.2 スポーク間のネットワーク規則を作成する
 
-1. Firewall → 関連する Firewall Policy `afwp-hub-xxx` を開きます。Classic rules ではなく **Policy の規則**を編集します。
-2. `Network rules / ネットワーク規則`（Rules / Rule collections 配下など）→ Add a rule collection。
+1. ファイアウォール → 関連するファイアウォール ポリシー `afwp-hub-xxx` を開きます。クラシック規則ではなく **ポリシーの規則**を編集します。
+2. `ネットワーク規則`（規則 / 規則コレクション配下など）→ 規則コレクションの追加。
 3. 以下を入力します。
 
 | 項目 | 値 |
 |---|---|
-| Name | `rc-spoke-http-xxx` |
-| Rule collection type | Network |
-| Rule collection の Priority | `200`（Group 自体の Priority ではない） |
-| Action | Allow |
-| Rule collection group | `DefaultNetworkRuleCollectionGroup` |
+| 名前 | `rc-spoke-http-xxx` |
+| 規則コレクションの種類 | ネットワーク |
+| 規則コレクションの優先度 | `200`（グループ自体の優先度ではない） |
+| アクション | 許可 |
+| 規則コレクション グループ | `DefaultNetworkRuleCollectionGroup` |
 
-4. 以下の 2 ルールを追加します。Rule collection group を明示的に求める UI でも、上記の既定グループを使います。
+4. 以下の 2 ルールを追加します。規則コレクション グループを明示的に求める UI でも、上記の既定グループを使います。
 
-| Rule name | Source type / Source | Protocol | Destination type / Destination | Destination port |
+| 規則名 | ソースの種類 / ソース | プロトコル | 宛先の種類 / 宛先 | 宛先ポート |
 |---|---|---|---|---|
-| `allow-spoke1-to-spoke2-http-xxx` | IP Address / `10.1.1.0/24` | TCP | IP Address / `10.2.1.0/24` | `80` |
-| `allow-spoke2-to-spoke1-http-xxx` | IP Address / `10.2.1.0/24` | TCP | IP Address / `10.1.1.0/24` | `80` |
+| `allow-spoke1-to-spoke2-http-xxx` | IP アドレス / `10.1.1.0/24` | TCP | IP アドレス / `10.2.1.0/24` | `80` |
+| `allow-spoke2-to-spoke1-http-xxx` | IP アドレス / `10.2.1.0/24` | TCP | IP アドレス / `10.1.1.0/24` | `80` |
 
-5. Add / Save。Policy 更新が成功するまで待ちます。
+5. 追加 / 保存。ポリシー更新が成功するまで待ちます。
 
-**理由:** Firewall は既定で未許可の通信を拒否します。Stateful なので、許可された接続の応答用ルールは通常不要です。ただし今回は **どちらの VM からも新規接続を開始する**ため、開始方向ごとに 2 ルール作ります。RFC1918 宛ての Network Rule 通信は既定では SNAT されず、宛先側で元の Spoke の Private IP を想定できます。SNAT の Private ranges は既定のままにします。[S4][S11]
+**理由:** ファイアウォールは既定で未許可の通信を拒否します。ステートフルなので、許可された接続の応答用ルールは通常不要です。ただし今回は **どちらの VM からも新規接続を開始する**ため、開始方向ごとに 2 ルール作ります。RFC1918 宛てのネットワーク規則通信は既定では SNAT されず、宛先側で元のスポークのプライベート IP を想定できます。SNAT のプライベート IP アドレス範囲は既定のままにします。[S4][S11]
 
 ### 3.3 VM 管理の明示的な外向き通信を用意する
 
-1. 同じ Network rules → Add a rule collection。
-2. Name = `rc-lab-platform-xxx`、Type = Network、Priority = `300`、Action = Allow、Group = `DefaultNetworkRuleCollectionGroup`。
+1. 同じネットワーク規則 → 規則コレクションの追加。
+2. 名前 = `rc-lab-platform-xxx`、種類 = ネットワーク、優先度 = `300`、アクション = 許可、グループ = `DefaultNetworkRuleCollectionGroup`。
 3. 以下を追加します。
 
-| Rule name | Source type / Source | Protocol | Destination type / Destination | Destination port |
+| 規則名 | ソースの種類 / ソース | プロトコル | 宛先の種類 / 宛先 | 宛先ポート |
 |---|---|---|---|---|
-| `allow-vm-agent-https-xxx` | IP Address / `10.1.1.4,10.2.1.4` | TCP | Service Tag / `AzureCloud` | `443` |
-| `allow-windows-kms-xxx` | IP Address / `10.1.1.4,10.2.1.4` | TCP | Service Tag / `AzureCloud` | `1688` |
+| `allow-vm-agent-https-xxx` | IP アドレス / `10.1.1.4,10.2.1.4` | TCP | サービス タグ / `AzureCloud` | `443` |
+| `allow-windows-kms-xxx` | IP アドレス / `10.1.1.4,10.2.1.4` | TCP | サービス タグ / `AzureCloud` | `1688` |
 
-4. 複数 Source を個別の入力欄で指定する UI なら 2 個登録します。保存して更新成功を待ちます。
+4. 複数ソースを個別の入力欄で指定する UI なら 2 個登録します。保存して更新成功を待ちます。
 
-**理由と制約:** Run Command の結果返却等に Azure の Public IP 宛て TCP/443、Azure Public Cloud の Windows ライセンス認証には `azkms.core.windows.net:1688` への通信が必要です。Lab 4 の `0.0.0.0/0 → Firewall` と組み合わせます。TCP/443 の許可だけでは Windows の認証要件を満たしません。`AzureCloud` は Azure 全体の広い範囲であり、特定の管理サービスや KMS だけを意味しません。Source を今回の 2 VM に絞った **Lab 専用の簡略化**で、本番向けの最小権限ルールではありません。Windows Update や一般 Web サイトへの通信を保証するものでもありません。[S9][S12]
+**理由と制約:** 実行コマンドの結果返却等に Azure のパブリック IP 宛て TCP/443、Azure パブリッククラウドの Windows ライセンス認証には `azkms.core.windows.net:1688` への通信が必要です。演習 4 の `0.0.0.0/0 → Firewall` と組み合わせます。TCP/443 の許可だけでは Windows の認証要件を満たしません。`AzureCloud` は Azure 全体の広い範囲であり、特定の管理サービスや KMS だけを意味しません。ソースを今回の 2 VM に絞った **演習専用の簡略化**で、本番向けの最小権限ルールではありません。Windows Update や一般 Web サイトへの通信を保証するものでもありません。[S9][S12]
 
-Network Watcher Agent を使用する診断では `169.254.169.254:80` と `168.63.129.16:8037`、Azure VM Agent では `168.63.129.16` の TCP/80・32526 等のプラットフォーム通信をゲスト / NSG / Proxy で妨げないでください。サポート対象の Windows VM Agent は HostGAPlugin のプライベートチャネル経由で拡張機能パッケージの取得・状態報告を行えるため、「すべての拡張機能に Public Internet 接続が必須」とは限りません。拡張機能自身の追加通信要件や Run Command の結果返却は別途確認します。[S7][S12]
+Network Watcher エージェントを使用する診断では `169.254.169.254:80` と `168.63.129.16:8037`、Azure VM エージェントでは `168.63.129.16` の TCP/80・32526 等のプラットフォーム通信をゲスト / NSG / プロキシで妨げないでください。サポート対象の Windows VM エージェントは HostGAPlugin のプライベートチャネル経由で拡張機能パッケージの取得・状態報告を行えるため、「すべての拡張機能にパブリックインターネット接続が必須」とは限りません。拡張機能自身の追加通信要件や実行コマンドの結果返却は別途確認します。[S7][S12]
 
-### 3.4 Firewall のログを有効にする
+### 3.4 ファイアウォールのログを有効にする
 
-workspace と診断設定も当日ここで新規作成します。
+ワークスペースと診断設定も当日ここで新規作成します。
 
-1. 検索 → `Log Analytics workspaces` → Create。
-2. RG = 本 Lab、Name = `law-aznet-lab-xxx`、Region = 共通リージョン → 作成。料金プランは標準の従量課金を使います。
-3. **Firewall 本体 `afw-hub-xxx`** → Monitoring → `Diagnostic settings / 診断設定` → Add diagnostic setting。
-4. Name = `diag-afw-to-law-xxx`。
-5. Logs で構造化ログの **Azure Firewall Network Rule**（カテゴリ識別子 `AZFWNetworkRule`）を選択。旧形式の Network rule log と区別します。
-6. Send to Log Analytics workspace を有効 → 本 Lab の workspace。
-7. Destination table = **Resource specific / リソース固有** → Save。
+1. 検索 → `Log Analytics ワークスペース` → 作成。
+2. RG = 本演習、名前 = `law-aznet-lab-xxx`、リージョン = 共通リージョン → 作成。料金プランは標準の従量課金を使います。
+3. **ファイアウォール本体 `afw-hub-xxx`** → 監視 → `診断設定` → 診断設定の追加。
+4. 名前 = `diag-afw-to-law-xxx`。
+5. ログで構造化ログの **Azure Firewall ネットワーク規則**（カテゴリ識別子 `AZFWNetworkRule`）を選択。旧形式のネットワーク規則ログと区別します。
+6. Log Analytics ワークスペースへの送信を有効 → 本演習のワークスペース。
+7. 宛先テーブル = **リソース固有** → 保存。
 8. 診断設定が保存され、送信先が正しいことを確認します。
 
-**理由:** Rule 名、送信元、宛先、Action を列として検索できるようにします。初期反映に最大 30 分程度かかる場合があり、ログは遡って収集されません。Lab 5 の通信を発生させる前に有効化してください。[S10]
+**理由:** 規則名、送信元、宛先、アクションを列として検索できるようにします。初期反映に最大 30 分程度かかる場合があり、ログは遡って収集されません。演習 5 の通信を発生させる前に有効化してください。[S10]
 
-## Checkpoint
+## 確認項目
 
-- [ ] Firewall / Policy は Standard、Private IP を記録した。
-- [ ] Policy は `afw-hub-xxx` に関連付け済み。
-- [ ] 新規接続用の Spoke 間 HTTP ルールが 2 個ある。
+- [ ] ファイアウォール / ポリシーは標準、プライベート IP を記録した。
+- [ ] ポリシーは `afw-hub-xxx` に関連付け済み。
+- [ ] 新規接続用のスポーク間 HTTP ルールが 2 個ある。
 - [ ] 管理用 AzureCloud:443、Windows 認証用 AzureCloud:1688 のルールと診断設定を確認した。
 
-## Expected Result
+## 期待する結果
 
-Firewall は通信を許可する準備ができています。**まだ UDR がないため、Spoke 間の到達性は未完成**です。
+ファイアウォールは通信を許可する準備ができています。**まだ UDR がないため、スポーク間の到達性は未完成**です。
 
-## Key Concept
+## 重要な考え方
 
-「Firewall が許可している」と「トラフィックが Firewall に届く」は別です。**経路による誘導 + Firewall の許可 + NSG の許可 + 宛先の待受**が必要です。
+「ファイアウォールが許可している」と「トラフィックがファイアウォールに届く」は別です。**経路による誘導 + ファイアウォールの許可 + NSG の許可 + 宛先の待受**が必要です。
 
-## Troubleshooting Tip
+## トラブルシューティングのヒント
 
-更新後は Provisioning state と通知を確認します。Policy の保存中に続けて別の更新を行わず、成功を待ってください。Firewall の Public IP を UDR の Next hop に入力しないでください。
+更新後はプロビジョニング状態と通知を確認します。ポリシーの保存中に続けて別の更新を行わず、成功を待ってください。ファイアウォールのパブリック IP を UDR の次ホップに入力しないでください。
 
-## Optional Challenge
+## 発展課題
 
-追加設定なし。「既存接続の応答」と「逆向きに開始する新規接続」で、必要な Rule の考え方がどう違うかを説明してください。
+追加設定なし。「既存接続の応答」と「逆向きに開始する新規接続」で、必要な規則の考え方がどう違うかを説明してください。
 
 ---
 
-[前のパート: Lab 2 - Configure Hub-Spoke peering](./02-configure-hub-spoke-peering.md) | [次のパート: Lab 4 - Configure routing](./04-configure-routing.md)
+[前のパート: 演習 2 - ハブとスポークのピアリング設定](./02-configure-hub-spoke-peering.md) | [次のパート: 演習 4 - ルーティングの設定](./04-configure-routing.md)

@@ -54,6 +54,24 @@ test("participant site preserves local links, Unicode anchors and hints without 
     }
   }
   const lab3 = pages.find((page) => page.source.includes("03-deploy"));
-  assert.match(lab3.html, /id="31-firewall-と-policy-をデプロイする"/);
-  assert.match(pages.find((page) => page.source.includes("06-troubleshoot")).html, /<details>\s*<summary>Hint 1:/);
+  assert.match(lab3.html, /id="31-ファイアウォールとポリシーをデプロイする"/);
+  const firewallSettings = lab3.html.match(/<table>[\s\S]*?<\/table>/)?.[0];
+  assert.ok(firewallSettings, "Firewall settings must render as a table");
+  assert.match(firewallSettings, /<th>設定<\/th>/);
+  assert.match(firewallSettings, /<td>パブリック IP アドレス<\/td>/);
+  assert.match(firewallSettings, /<td>その他<\/td>/);
+  assert.ok(!lab3.html.includes("|---|"), "Table delimiters must not render as prose");
+  for (const page of pages) {
+    for (const [, label] of page.html.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/g)) {
+      assert.ok(!label.includes("<img"), `${page.source}: screenshots must not be part of checkbox labels`);
+    }
+    const lines = readFileSync(join(page.source), "utf8").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      if (!/^!\[/.test(lines[i])) continue;
+      assert.equal(lines[i - 1], "", `${page.source}: blank line required before image`);
+      assert.equal(lines[i + 1], "", `${page.source}: blank line required after image`);
+      assert.ok(!lines[i].includes("[alt text]"), `${page.source}: descriptive alt text required`);
+    }
+  }
+  assert.match(pages.find((page) => page.source.includes("06-troubleshoot")).html, /<details>\s*<summary>ヒント 1:/);
 });

@@ -1,55 +1,64 @@
-# Azure Networking ハンズオン Lab Guide
+# Azure ネットワークハンズオン: 受講者ガイド
 
-## Hub-Spoke を構築し、通信経路を観察し、障害から復旧する
+## ハブアンドスポークを構築し、通信経路を観察し、障害から復旧する
 
-対象: Azure Networking 初心者～中級者 / 操作の中心: Azure Portal  
+対象: Azure ネットワーク初心者～中級者 / 操作の中心: Azure portal\
 標準時間: 240 分 / 4 時間（事前作成なし・全リソースを当日構築。発展問題は時間外）  
-リージョン: 東日本（Japan East） / 管理接続: 各 Spoke の Azure Bastion Developer  
+リージョン: 東日本（Japan East） / 管理接続: 各スポークの Azure Bastion 開発者 SKU\
 公式情報の確認日: 2026 年 12 月 1 日
 
 > **このガイドの使い方**  
-> Lab 1 で用意した同じ環境を Cleanup まで使用します。別のトラブルシューティング用環境は作りません。  
-> RG、Hub、Spoke、VM、Firewall、ログ基盤はすべて当日作成します。待ち時間を重ねるため、Lab 1 で Hub を作った直後に Lab 3.1 の Firewall デプロイ要求だけを先行し、Lab 1 に戻ります。  
-> 本書は受講者に配布できます。障害投入方法と解答は講師用の別資料で管理します。**Lab 6 の調査・復旧が終わるまで、講師用資料は開かないでください。** 公開リポジトリには解答も含まれるため、ブラインド演習では講師が受講者向けファイルだけを別途配布します。公開状態で解答へのアクセス自体を制限できるわけではありません。
+> 演習 1 で用意した同じ環境をリソースの削除まで使用します。別のトラブルシューティング用環境は作りません。\
+> RG、ハブ、スポーク、VM、ファイアウォール、ログ基盤はすべて当日作成します。待ち時間を重ねるため、演習 1 でハブを作った直後に演習 3.1 のファイアウォールデプロイ要求だけを先行し、演習 1 に戻ります。\
+> 本書は受講者に配布できます。障害投入方法と解答は講師用の別資料で管理します。**演習 6 の調査・復旧が終わるまで、講師用資料は開かないでください。** 公開リポジトリには解答も含まれるため、ブラインド演習では講師が受講者向けファイルだけを別途配布します。公開状態で解答へのアクセス自体を制限できるわけではありません。
 >
-> Portal の表示は言語・リージョン・更新で変わります。日本語名に加え、検索に使える英語名を併記します。メニューが見つからない場合はリソース内の検索を使い、[参考資料](./lab-guide/09-references.md) の Microsoft Learn の Portal 手順を優先してください。画面の位置ではなく、**対象リソース・設定項目・値**を照合します。
+> **本書は日本語版 Azure portal を使用します。** 英語表示の場合は、ポータル右上の設定 →「言語と地域」で言語を「日本語」に変更し、適用してください。メニュー・ボタン・入力項目は日本語表記を基本とします。更新により表記や配置が異なる場合はリソース内の検索と [参考資料](./lab-guide/09-references.md) の日本語版 Microsoft Learn を参照し、**対象リソース・設定項目・値**を照合します。
+>
+> リソース名、コマンド、ログの列名・値、製品名は翻訳しません。たとえば Bastion の「開発者」は Developer SKU、「標準」は Standard SKU に対応します。診断結果が英語の場合、`None` は「なし」、`VirtualAppliance` は「仮想アプライアンス」、`Allow` / `Deny` は「許可」/「拒否」、`Succeeded` は「成功」です。
 
 ---
 
 ## チェック付き Pages 版
 
-Pages 版では各番号付き操作と Checkpoint にチェックを付け、パート別・全体の進捗を確認できます。チェックは同じ端末・同じブラウザーに自動保存され、ページ移動や再読み込み後も復元されます。端末間の同期はなく、閲覧データを削除すると消えます。Azure の実際の設定・疎通結果を自動判定する機能ではありません。
+Pages 版では各番号付き操作と確認項目にチェックを付け、パート別・全体の進捗を確認できます。チェックは同じ端末・同じブラウザーに自動保存され、ページ移動や再読み込み後も復元されます。端末間の同期はなく、閲覧データを削除すると消えます。Azure の実際の設定・疎通結果を自動判定する機能ではありません。
 
 Markdown が原本です。本文・所属見出しが変わった手順は新しいチェック項目になります。Pages の公開対象は受講者向け資料のみですが、公開リポジトリ内の講師用資料へのアクセスを制限するものではありません。
 
 <details>
 <summary>Pages 版の公開・ローカル確認（管理者向け）</summary>
 
-- 初回はリポジトリの Settings → Pages → Build and deployment → Source を **GitHub Actions** にします。
+- 初回はリポジトリの Settings → Pages → Build and deployment → Source を **GitHub Actions** にします（ここは GitHub の画面名です）。
 - `main` への push でテスト・ビルド・公開します。初回設定後に必要なら Actions → Publish lab guide → Run workflow を実行します。
 - ローカルは Node.js 22 以降で `npm ci` → `npm test` → `npm run build`。`python -m http.server 8000 --directory _site` を実行し、`http://localhost:8000` を開きます。
 - 生成物は `_site`。講師用資料を含むリポジトリ全体を公開ディレクトリに指定しないでください。
+
+**画像の標準ルール（全演習共通）**
+
+- 画像は表のセルや番号付き手順の文中に入れず、独立した段落に置き、前後に空行を 1 行入れます。入力表がある場合は、表の後に参考画像を置きます。
+- 代替テキストには画面名・確認内容を記載します。入力値は画像ではなく本文・表を正とします。
+- Pages 版では共通 CSS により、表示幅は **960px または本文幅の小さい方まで**、高さは **640px まで**とします。縦横比を維持し、原寸以上に拡大せず、中央配置・上下 16px の余白で統一します。画像ごとの固定サイズ指定や切り抜きは行いません。
+- GitHub の Markdown 表示には Pages の CSS が適用されません。細部は元画像を開いて確認します。
 
 </details>
 
 # パート別ガイド
 
-各パートは個別の Markdown ファイルに分かれています。最初に全体設計と準備を確認し、Lab 1 から順番に進めてください。各ファイルの冒頭から目次・全体設計・参考資料に移動でき、末尾から前後のパートへ進めます。
+各パートは個別の Markdown ファイルに分かれています。最初に全体設計と準備を確認し、演習 1 から順番に進めてください。各ファイルの冒頭から目次・全体設計・参考資料に移動でき、末尾から前後のパートへ進めます。
 
 | パート | 内容 | 所要時間 |
 |---|---|---:|
-| [0. 全体設計と準備](./lab-guide/00-overview.md) | Architecture、Resource 一覧、IP Address Plan、当日の権限・割当枠確認 | 15 分 |
-| [Lab 1 - Build the virtual networks](./lab-guide/01-build-virtual-networks.md) | RG、VNet、Subnet、NSG、VM、Bastion、Firewall デプロイ要求の先行 | 60 分 |
-| [Lab 2 - Configure Hub-Spoke peering](./lab-guide/02-configure-hub-spoke-peering.md) | 双方向 Peering、IIS、非推移性の確認 | 25 分 |
-| [Lab 3 - Deploy Azure Firewall](./lab-guide/03-deploy-azure-firewall.md) | Firewall の完了確認、Policy、Network Rule、診断ログ | 30 分 |
-| [Lab 4 - Configure routing](./lab-guide/04-configure-routing.md) | UDR、Subnet 関連付け、診断方式の確認 | 25 分 |
-| [Lab 5 - Validate connectivity and routing](./lab-guide/05-validate-connectivity-and-routing.md) | 双方向の通信・経路確認、baseline の記録 | 25 分 |
-| [Lab 6 - Troubleshoot a connectivity failure](./lab-guide/06-troubleshoot-connectivity-failure.md) | 症状から証拠を集め、原因特定・修正・復旧確認 | 35 分 |
-| [Optional Challenges](./lab-guide/07-optional-challenges.md) | NSG Failure と Routing Failure の比較、関連付けの影響 | 各 10～15 分・別枠 |
-| [Cleanup](./lab-guide/08-cleanup.md) | 専用リソースの削除と結果確認 | 10 分 |
+| [0. 全体設計と準備](./lab-guide/00-overview.md) | 構成、リソース一覧、IP アドレス計画、当日の権限・割当枠確認 | 15 分 |
+| [演習 1 - 仮想ネットワークの構築](./lab-guide/01-build-virtual-networks.md) | RG、仮想ネットワーク、サブネット、NSG、VM、Bastion、ファイアウォールデプロイ要求の先行 | 60 分 |
+| [演習 2 - ハブとスポークのピアリング設定](./lab-guide/02-configure-hub-spoke-peering.md) | 双方向ピアリング、IIS、非推移性の確認 | 25 分 |
+| [演習 3 - Azure Firewall のデプロイ](./lab-guide/03-deploy-azure-firewall.md) | ファイアウォールの完了確認、ポリシー、ネットワーク規則、診断ログ | 30 分 |
+| [演習 4 - ルーティングの設定](./lab-guide/04-configure-routing.md) | UDR、サブネット関連付け、診断方式の確認 | 25 分 |
+| [演習 5 - 接続とルーティングの検証](./lab-guide/05-validate-connectivity-and-routing.md) | 双方向の通信・経路確認、正常時の基準の記録 | 25 分 |
+| [演習 6 - 接続障害の調査と復旧](./lab-guide/06-troubleshoot-connectivity-failure.md) | 症状から証拠を集め、原因特定・修正・復旧確認 | 35 分 |
+| [発展演習](./lab-guide/07-optional-challenges.md) | NSG による障害とルーティングによる障害の比較、関連付けの影響 | 各 10～15 分・別枠 |
+| [リソースの削除](./lab-guide/08-cleanup.md) | 専用リソースの削除と結果確認 | 10 分 |
 | [参考資料](./lab-guide/09-references.md) | Microsoft Learn の公式資料・検証範囲 | 随時参照 |
 
-予備 15 分を含めて **240 分**です。[全体設計と準備](./lab-guide/00-overview.md) に当日の進行順を示します。事前デプロイは行わず、Bastion Developer も各 Spoke で受講者が利用を開始します。全項目を残して当日構築するため、従来の 3 時間ではなく 4 時間を計画値とし、Azure 側の待ち時間による超過も見込みます。
+予備 15 分を含めて **240 分**です。[全体設計と準備](./lab-guide/00-overview.md) に当日の進行順を示します。事前デプロイは行わず、Bastion 開発者 SKU も各スポークで受講者が利用を開始します。全項目を残して当日構築するため、従来の 3 時間ではなく 4 時間を計画値とし、Azure 側の待ち時間による超過も見込みます。
 
 配布時は、この目次と [lab-guide フォルダー](./lab-guide/) をセットにしてください。講師用ガイドは別管理します。
 
