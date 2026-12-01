@@ -105,10 +105,9 @@ RG のタグは配下リソースに自動継承されません。組織指定�
 | spoke2 | 110 | `Allow-Spoke1-HTTP` | IP アドレス / `10.1.0.0/24` | IP アドレス / `10.2.0.0/24` | `80` | TCP | 許可 |
 | spoke2 | 120 | `Allow-NW-PortProbe` | IP アドレス / `168.63.129.16/32` | IP アドレス / `10.2.0.0/24` | `80` | TCP | 許可 |
 
-4. 送信セキュリティ規則は既定のままです。受信・送信とも独自の一括拒否規則は追加しません。
-5. `nsg-spoke1-xxx` → `サブネット` → 関連付け → `vnet-spoke1-xxx` / `snet-workload-xxx` → OK。
-6. `nsg-spoke2-xxx` → サブネット → 関連付け → `vnet-spoke2-xxx` / `snet-workload-xxx` → OK。
-7. 各仮想ネットワーク → サブネットを開き、関連付けられた NSG 名を再確認します。
+4. `nsg-spoke1-xxx` → `サブネット` → 関連付け → `vnet-spoke1-xxx` / `snet-workload-xxx` → OK。
+5. `nsg-spoke2-xxx` → サブネット → 関連付け → `vnet-spoke2-xxx` / `snet-workload-xxx` → OK。
+6. 各仮想ネットワーク → サブネットを開き、関連付けられた NSG 名を再確認します。
 
 **確認ポイント:** 表の `spoke1` / `spoke2` はそれぞれ `nsg-spoke1-xxx` / `nsg-spoke2-xxx` を指します。各規則を追加 / 保存した後、受信セキュリティ規則の一覧に優先度 / アクション / ソース / 宛先ポートが反映されたことを確認します。既定の `AllowVNetInBound` 等は削除せず、上のカスタム規則を追加してください。
 
