@@ -26,12 +26,12 @@
 
 ### 5.1 両方向の実通信を確認する
 
-1. Bastion 内の VM 1 の PowerShell で実行します。
+1. `<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を演習 1 で記録した IP に置き換え、Bastion 内の VM 1 の PowerShell で実行します。
 
 ```powershell
 [DateTime]::UtcNow.ToString('o')
-Test-NetConnection 10.2.0.4 -Port 80 -InformationLevel Detailed
-curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.2.0.4/
+Test-NetConnection "<VM2_PRIVATE_IP>" -Port 80 -InformationLevel Detailed
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://<VM2_PRIVATE_IP>/"
 if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 ```
 
@@ -40,8 +40,8 @@ if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 
 ```powershell
 [DateTime]::UtcNow.ToString('o')
-Test-NetConnection 10.1.0.4 -Port 80 -InformationLevel Detailed
-curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.1.0.4/
+Test-NetConnection "<VM1_PRIVATE_IP>" -Port 80 -InformationLevel Detailed
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://<VM1_PRIVATE_IP>/"
 if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
 ```
 
@@ -59,7 +59,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 | サブスクリプション / リージョン（表示される場合） | 本演習 |
 | ソースの種類 | 仮想マシン |
 | ソース VM | `vm-spoke1-xxx` |
-| ソース NIC / IP（選択がある場合） | 記録した NIC / `10.1.0.4` |
+| ソース NIC / IP（選択がある場合） | 記録した NIC / `<VM1_PRIVATE_IP>` |
 | 宛先の種類 | 仮想マシンの選択 |
 | 宛先 VM | `vm-spoke2-xxx` |
 | 優先 IP バージョン | IPv4 |
@@ -80,7 +80,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 ### 5.3 次ホップで送出先を確かめる
 
 1. Network Watcher → `次ホップ`。
-2. ソース = VM 1 / NIC 1、ソース IP アドレス = `10.1.0.4`、宛先 IP アドレス = `10.2.0.4` → 実行。
+2. ソース = VM 1 / NIC 1、ソース IP アドレス = `<VM1_PRIVATE_IP>`、宛先 IP アドレス = `<VM2_PRIVATE_IP>` → 実行。
 3. 次を記録します。
 
 | 出力 | 正常時の期待値 |
@@ -89,7 +89,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 | 次ホップ IP | **`<FW_PRIVATE_IP>` と一致** |
 | ルート テーブル ID | `rt-spoke1-xxx` のリソース ID |
 
-4. VM 2 / `10.2.0.4` → `10.1.0.4` も実行。IP は同じファイアウォール、ルート テーブルは `rt-spoke2-xxx`。
+4. VM 2 / `<VM2_PRIVATE_IP>` → `<VM1_PRIVATE_IP>` も実行。IP は同じファイアウォール、ルート テーブルは `rt-spoke2-xxx`。
 
 **意味:** 次ホップは **Azure が送出先として選ぶ設定**を示します。それ自体はファイアウォールへの実到達、規則の許可、宛先応答を保証しません。[S6]
 
@@ -118,28 +118,28 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 
 1. 同じ NIC → `有効なセキュリティ規則`。見つからなければ Network Watcher → 有効なセキュリティ規則 → 対象 VM / NIC。
 2. **VM 1 の送信** と **VM 2 の受信** を確認します。
-3. ソース = `10.1.0.4`、宛先 = `10.2.0.4`、プロトコル = TCP、宛先ポート = 80 の場合に合致する規則を確認します。
+3. ソース = `<VM1_PRIVATE_IP>`、宛先 = `<VM2_PRIVATE_IP>`、プロトコル = TCP、宛先ポート = 80 の場合に合致する規則を確認します。
 4. VM 2 受信は `Allow-Spoke1-HTTP`、送信側は既定の許可規則が想定です。受信の HTTP 規則は、既定の `AllowVNetInBound` より先に評価されます。
 5. 逆方向についてもソース / 宛先を入れ替え、VM 1 受信の `Allow-Spoke2-HTTP` を確認します。
 6. 規則と関連付け元が分かるスクリーンショットまたは CSV を保存します。
 
 **意味:** ここで分かるのは Azure の NSG / 適用される管理規則です。ゲストの Windows ファイアウォール、IIS の状態、Azure Firewall の規則をまとめて検査する画面ではありません。
 
-必要なら Network Watcher → **IP フローの確認** で具体的なフローを検証します。たとえば宛先 VM 2 の受信ではローカル IP / ポート = `10.2.0.4:80`、リモート IP / ポート = `10.1.0.4:50000`、TCP として実行し、許可と規則名を確認します。`50000` は比較用の一時ポート例であり、実際の接続の送信元ポートを固定する指示ではありません。
+必要なら Network Watcher → **IP フローの確認** で具体的なフローを検証します。たとえば宛先 VM 2 の受信ではローカル IP / ポート = `<VM2_PRIVATE_IP>:80`、リモート IP / ポート = `<VM1_PRIVATE_IP>:50000`、TCP として実行し、許可と規則名を確認します。`50000` は比較用の一時ポート例であり、実際の接続の送信元ポートを固定する指示ではありません。
 
 ### 5.6 ファイアウォールの実トラフィックのログを確認する
 
 1. 5.1 の curl を両方向にもう一度実行し、**実行直前の UTC 時刻**を記録します。
 2. ポータル → `law-aznet-lab-xxx` → ログ。
 3. シンプルモードの画面なら KQL モード / クエリエディターに切り替えます。
-4. 次の KQL の **`<FW_RESOURCE_ID>` を、演習 3 で記録した自分のファイアウォールのリソース ID 全体に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
+4. 次の KQL の **`<FW_RESOURCE_ID>` を演習 3 のリソース ID 全体に、`<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を演習 1 で記録した IP に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
 
 ```kusto
 AZFWNetworkRule
 | where TimeGenerated > ago(30m)
 | where _ResourceId =~ "<FW_RESOURCE_ID>"
-| where (SourceIp == "10.1.0.4" and DestinationIp == "10.2.0.4")
-    or (SourceIp == "10.2.0.4" and DestinationIp == "10.1.0.4")
+| where (SourceIp == "<VM1_PRIVATE_IP>" and DestinationIp == "<VM2_PRIVATE_IP>")
+    or (SourceIp == "<VM2_PRIVATE_IP>" and DestinationIp == "<VM1_PRIVATE_IP>")
 | where Protocol =~ "TCP" and DestinationPort == 80
 | project TimeGenerated, SourceIp, SourcePort, DestinationIp, DestinationPort,
           Protocol, Action, ActionReason, RuleCollection, Rule, _ResourceId

@@ -28,7 +28,7 @@
                        /                             \
        スポーク 1: 10.1.0.0/16                   スポーク 2: 10.2.0.0/16
        snet-workload-xxx: 10.1.0.0/24             snet-workload-xxx: 10.2.0.0/24
-       vm-spoke1-xxx: 10.1.0.4                    vm-spoke2-xxx: 10.2.0.4
+       vm-spoke1-xxx: <VM1_PRIVATE_IP>            vm-spoke2-xxx: <VM2_PRIVATE_IP>
        nsg-spoke1-xxx / rt-spoke1-xxx                 nsg-spoke2-xxx / rt-spoke2-xxx
 ```
 
@@ -93,13 +93,13 @@
 | ファイアウォールのプライベート IP | `<FW_PRIVATE_IP>` | **作成後に実測して全 UDR に入力**。例 `10.0.1.4` と決め打ちしない |
 | スポーク 1 仮想ネットワーク | `10.1.0.0/16` | |
 | スポーク 1 ワークロード | `10.1.0.0/24` | |
-| VM 1 NIC プライマリ IP | `10.1.0.4` | NIC の IP 構成を静的にする |
+| VM 1 NIC プライマリ IP | `<VM1_PRIVATE_IP>` | 作成後に割り当てられた IP を記録。動的のまま使用 |
 | スポーク 2 仮想ネットワーク | `10.2.0.0/16` | |
 | スポーク 2 ワークロード | `10.2.0.0/24` | |
-| VM 2 NIC プライマリ IP | `10.2.0.4` | NIC の IP 構成を静的にする |
+| VM 2 NIC プライマリ IP | `<VM2_PRIVATE_IP>` | 作成後に割り当てられた IP を記録。動的のまま使用 |
 | DNS | Azure 提供 | `168.63.129.16`。カスタム DNS にしない |
 
-Azure はサブネットの先頭 4 アドレスと末尾 1 アドレスを予約します。VM に `.0`～`.3` を割り当てないでください。静的 IP は Windows 内ではなく **Azure の NIC 設定**で固定し、Windows の NIC は DHCP のままにします。[S1]
+以降の `<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` は、各 VM に実際に割り当てられたプライベート IP に置き換えて入力・実行します。Azure の割り当ては動的、Windows 内のネットワーク設定は DHCP のまま使用します。[S1]
 
 **完成時のルート計画**
 

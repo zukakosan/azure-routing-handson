@@ -89,8 +89,8 @@
 
 | 規則名 | ソースの種類 / ソース | プロトコル | 宛先の種類 / 宛先 | 宛先ポート |
 |---|---|---|---|---|
-| `allow-vm-agent-https-xxx` | IP アドレス / `10.1.0.4,10.2.0.4` | TCP | サービス タグ / `AzureCloud` | `443` |
-| `allow-windows-kms-xxx` | IP アドレス / `10.1.0.4,10.2.0.4` | TCP | サービス タグ / `AzureCloud` | `1688` |
+| `allow-vm-agent-https-xxx` | IP アドレス / `<VM1_PRIVATE_IP>,<VM2_PRIVATE_IP>` | TCP | サービス タグ / `AzureCloud` | `443` |
+| `allow-windows-kms-xxx` | IP アドレス / `<VM1_PRIVATE_IP>,<VM2_PRIVATE_IP>` | TCP | サービス タグ / `AzureCloud` | `1688` |
 
 4. 複数ソースを個別の入力欄で指定する UI なら 2 個登録します。保存して更新成功を待ちます。
 
