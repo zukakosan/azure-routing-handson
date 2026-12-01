@@ -53,6 +53,10 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 
 ### 5.2 Network Watcher 接続のトラブルシューティングを実行する
 
+**準備:** Network Watcher の「概要」で、本演習のサブスクリプション / リージョンが有効になっていることを確認します。
+
+エージェントの追加は、診断画面で要求された場合だけ行います。対象 VM の「拡張機能とアプリケーション」から Windows 用の「Network Watcher エージェント」を追加し、成功を確認してください。既に `AzureNetworkWatcherExtension` が成功していれば追加不要です。[S7]
+
 1. Azure portal の検索 → Network Watcher → ネットワーク診断ツール → `接続のトラブルシューティング`。
 2. 次を入力します。[S7]
 
