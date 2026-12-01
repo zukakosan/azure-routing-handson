@@ -26,12 +26,14 @@
 
 ### 5.1 両方向の実通信を確認する
 
-1. `<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を各 VM の概要で確認した IP に置き換え、Bastion 内の VM 1 の PowerShell で実行します。
+**IP の確認:** 以下のコマンドは VM 1 = `10.1.0.4`、VM 2 = `10.2.0.4` の例です。各 VM の概要で実際の IP を確認し、異なる場合だけ置き換えてください。
+
+1. Bastion 内の VM 1 の PowerShell で実行します。
 
 ```powershell
 [DateTime]::UtcNow.ToString('o')
-Test-NetConnection "<VM2_PRIVATE_IP>" -Port 80 -InformationLevel Detailed
-curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://<VM2_PRIVATE_IP>/"
+Test-NetConnection "10.2.0.4" -Port 80 -InformationLevel Detailed
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.2.0.4/"
 if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 ```
 
@@ -40,8 +42,8 @@ if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 
 ```powershell
 [DateTime]::UtcNow.ToString('o')
-Test-NetConnection "<VM1_PRIVATE_IP>" -Port 80 -InformationLevel Detailed
-curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://<VM1_PRIVATE_IP>/"
+Test-NetConnection "10.1.0.4" -Port 80 -InformationLevel Detailed
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.1.0.4/"
 if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
 ```
 

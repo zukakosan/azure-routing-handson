@@ -93,19 +93,21 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 
 ### 2.4 ピアリングの非推移性を確認する
 
+**IP の確認:** 以下は VM 1 = `10.1.0.4`、VM 2 = `10.2.0.4` の例です。各 VM の概要で実際の IP を確認し、異なる場合だけ置き換えてください。
+
 1. VM 1 に Bastion で接続し、PowerShell で実行します。
 
 ```powershell
-Test-NetConnection "<VM2_PRIVATE_IP>" -Port 80 -InformationLevel Detailed
+Test-NetConnection "10.2.0.4" -Port 80 -InformationLevel Detailed
 ```
 
 2. `TcpTestSucceeded: False` を確認します。スポーク間はまだ通信できません。
-3. ポータル → `Network Watcher` → `次ホップ` を開き、ソース VM = `vm-spoke1-xxx`、ソース IP = `<VM1_PRIVATE_IP>` を指定します。
+3. ポータル → `Network Watcher` → `次ホップ` を開き、ソース VM = `vm-spoke1-xxx`、ソース IP = `10.1.0.4` を指定します。
 4. 宛先 IP を次の 2 通りで実行し、結果を確認します。
 
 | 宛先 IP | 期待する次ホップ |
 |---|---|
-| `<VM2_PRIVATE_IP>`（スポーク 2） | なし |
+| `10.2.0.4`（スポーク 2） | なし |
 | `10.0.0.4`（ハブ） | 仮想ネットワーク ピアリング（`VirtualNetworkPeering`） |
 
 `10.0.0.4` は経路確認用の宛先です。この IP に実在する VM は不要です。
