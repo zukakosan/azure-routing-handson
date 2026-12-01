@@ -28,6 +28,8 @@ Hub と両 Spoke、Workload Subnet、VM を用意し、以後のすべての Lab
 
 事前作成済みなら、対象 RG の Overview で Subscription / Region を確認し、作成はスキップします。
 
+**権限の確認:** この作成操作は、Subscription スコープの RG 作成権限を持つ講師、または許可済みの受講者が行います。既存の Lab RG に対する Contributor だけを持つ受講者は、RG を再作成せず既存のものを使用してください。作成を拒否されたら、講師に RG の準備と対象 RG への権限付与を依頼します。
+
 1. 上部検索 → `Resource groups / リソース グループ` → `Create`。
 2. Subscription = 割り当て先、Resource group = `rg-aznet-lab-xx`、Region = `Japan East`。
 3. 組織で必須のタグを追加し、Review + create → Create。
@@ -70,6 +72,8 @@ Hub と両 Spoke、Workload Subnet、VM を用意し、以後のすべての Lab
 | Private subnet / Default outbound access | Private を有効、暗黙の outbound は無効 | 同左 |
 | NAT Gateway / Service endpoints / Delegation | なし | なし |
 
+Private subnet の切り替えが作成画面にない場合は、VNet 作成後に **各 VNet → Subnets → snet-workload → Default outbound access = Disabled** を保存してから VM を作成します。既存 VM がある環境でこの設定を変更した場合は Stop / Deallocate が必要になるため、VM 作成前にそろえてください。[S9]
+
 **理由:** 重複したアドレス空間は Peering できません。Private subnet にして、後で Firewall を使う明示的な外向き経路を設定します。Lab 4 までは一般の Internet 通信ができなくても異常ではありません。
 
 ### 1.4 NSG を作成し、Subnet に関連付ける
@@ -110,7 +114,7 @@ Hub と両 Spoke、Workload Subnet、VM を用意し、以後のすべての Lab
 | Security type | イメージ / サイズ対応の既定値。Trusted launch が表示されれば維持 | 同左 |
 | Size | `Standard_D2s_v5` または講師指定 | 同左 |
 | Administrator | `azurelab` / 自分で管理するパスワード | 同左 |
-| Public inbound ports | None | None |
+| Public inbound ports（選択可能な場合） | None | None |
 | OS disk type | Standard SSD LRS | 同左 |
 | Networking: VNet | `vnet-spoke1` | `vnet-spoke2` |
 | Networking: Subnet | `snet-workload` | `snet-workload` |

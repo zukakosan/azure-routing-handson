@@ -60,9 +60,11 @@ Hub と各 Spoke の Peering を構成し、Peering が推移的ではないこ�
 
 1. `vm-spoke1` → `Connect / 接続` → Bastion を選択します。
 2. 既存の Hub の `bas-hub` が選択されていることを確認。新規 Bastion のデプロイボタンは押しません。
-3. 認証 = VM のローカル管理者、Username = `azurelab`、Password = 作成時の値 → Connect。
+3. Protocol = **RDP**、Port = **3389**、認証 = **Username and password**、Username = `azurelab`、Password = 作成時の値 → Connect。Microsoft Entra 認証や IP-based connection は選びません。
 4. 新しいブラウザータブで VM の Desktop が開いたら、Windows PowerShell を**管理者として実行**します。
 5. 次を貼り付けて実行します。これは Azure CLI ではなく、Portal の Bastion 内で行うゲスト OS の初期設定です。
+
+貼り付けできない場合はブラウザーのクリップボード許可を確認します。Bastion セッション左端の `>>` にあるクリップボードのツールパレット経由でもテキストを転送できます。ローカル PC の PowerShell ではなく、**接続先 VM 内**で実行してください。[S8]
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -84,7 +86,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 
 **理由:** 相手に待受がない状態では、正しいネットワークでも TCP 接続に失敗します。両 VM の localhost 成功を先に確認し、以後の失敗を単なる「サーバー未準備」と混同しないようにします。
 
-> 再実行時、同名の Windows Firewall ルールが既に存在する場合は、そのルールが有効・TCP/80・Allow であることを `Get-NetFirewallRule -Name AzureNetworkingLab-HTTP` と `Get-NetFirewallPortFilter` で確認し、`New-NetFirewallRule` 行のみ省いてください。エラーを無視して続行しないでください。IIS は通常イメージ内の機能で導入できます。ソース不足などで導入できない場合は講師に連絡し、ルーティングの障害として扱いません。
+> 再実行時、同名の Windows Firewall ルールが既に存在する場合は、そのルールが有効・TCP/80・Allow であることを `Get-NetFirewallRule -Name AzureNetworkingLab-HTTP` と、その出力を `Get-NetFirewallPortFilter` に渡して確認します。一致する場合だけ、`New-NetFirewallRule` から次の `-Direction ... -Profile Any` までの **2 行全体**を省いてください。不一致やその他のエラーを無視して続行しません。IIS は通常イメージ内の機能で導入できます。ソース不足などで導入できない場合は講師に連絡し、ルーティングの障害として扱いません。
 
 ### 2.4 Peering の非推移性を確認する
 
@@ -95,10 +97,10 @@ Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
 ```
 
 2. この段階では `TcpTestSucceeded: False` が期待値です。両 VM の localhost は成功していることを併せて確認します。
-3. Portal 検索 → `Network Watcher` → `Next hop / 次ホップ`。
+3. Portal 検索 → `Network Watcher`。対象 Subscription / Region が Enabled であることを確認し、`Next hop / 次ホップ` を開きます。無効または権限エラーなら講師に依頼します。Next hop の照会には Network Watcher Agent のインストールは不要です。
 4. Source VM = `vm-spoke1`、NIC = 記録した NIC、Source IP = `10.1.1.4`、Destination IP = `10.2.1.4` → Next hop を実行。
 5. UDR 等がない本構成では `10.0.0.0/8` の System Route により **Next hop = None** が期待値です。
-6. Destination を **実際の `<FW_PRIVATE_IP>`** に変更して再実行。Hub 宛ては Virtual network peering 相当の経路になります。Firewall 自体が TCP/80 で応答するという意味ではありません。
+6. Destination を **`10.0.1.4`** に変更して再実行。Hub 宛ては `VirtualNetworkPeering` / Virtual network peering 相当の経路になります。この IP は Hub のアドレス範囲に対する**経路照会用**であり、その IP に VM や Bastion が実在することや TCP/80 で応答することを求めません。したがって、Lab 3 の Firewall 作成前でも確認できます。
 
 **確認する問い:** 「Hub と各 Spoke が Connected なのに、なぜ VM 1 から VM 2 に届かないのか」を自分の言葉で説明してください。
 
@@ -110,7 +112,7 @@ Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
 
 ## Expected Result
 
-**A↔Hub と Hub↔B が接続されても、A↔B は自動接続されません。** Cold start で Firewall がまだ作成中の場合、2.4 の Hub 宛て確認は作成完了後に行います。
+**A↔Hub と Hub↔B が接続されても、A↔B は自動接続されません。** 本章は Firewall の Private IP や作成完了に依存しません。Bastion の作成と Peering は VM 操作前に完了している必要があります。
 
 ## Key Concept
 

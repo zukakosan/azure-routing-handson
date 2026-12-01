@@ -3,6 +3,8 @@
 > **受講者に事前配布しないでください。**  
 > 本資料には Lab 6 の障害投入方法と解答があります。受講者には [Lab Guide の目次](./Azure-Networking-Lab-Guide.md) と [パート別ガイドのフォルダー](./lab-guide/) を配布し、このファイルを同じ共有フォルダーに公開しないでください。
 
+このリポジトリ自体は公開されているため、ここにある解答をアクセス制御で隠すことはできません。ブラインド演習では受講者向けファイルのみを配布し、Lab 6 の復旧まで解答を開かない運用を説明してください。機密の試験問題として利用することは想定しません。
+
 ## 1. 実施方式と 3 時間枠
 
 標準時間は説明 5 + Lab 1～6 の 35 / 20 / 20 / 20 / 25 / 35 + Cleanup 10 + 予備 10 = **180 分**です。Optional Challenges は別枠です。
@@ -14,6 +16,7 @@
 | 対象 | 事前準備する値・状態 |
 |---|---|
 | Subscription / RBAC | 専用 RG への Contributor 相当、workspace のログ参照権限、Region の Network Watcher 有効化権限を確認 |
+| RG の新規作成 | 既存 RG スコープの Contributor では新規 RG は作成不可。講師が事前作成するか、ゼロからの進行に限り必要な Subscription スコープの RG 作成権限を管理者が用意 |
 | Provider / Policy / quota | Microsoft.Network / Compute / OperationalInsights / Insights の登録、必須タグ、Public IP 制約、VM 拡張制約、vCPU / Public IP 枠 |
 | 専用 RG | `rg-aznet-lab-xx`。受講者と 1:1 に対応 |
 | Hub VNet | `vnet-hub` / `10.0.0.0/16` |
@@ -51,9 +54,9 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 - 両 NSG と Subnet 関連付け、VM / NIC / Disk、Static Private IP
 - 2 組 4 方向の Peering、Forwarded traffic
 - Bastion 経由の IIS 初期設定と localhost 確認
-- 双方向の Network Rule、管理用 AzureCloud:443 Rule
+- 双方向の Network Rule、管理用 AzureCloud:443、Windows KMS 用 AzureCloud:1688 Rule
 - 2 Route Table、相手 Spoke `/16` と管理用 `/0`、Subnet 関連付け
-- 両 VM の Network Watcher Agent
+- Connection troubleshoot の診断方式の確認。Network Watcher Agent は使用する診断が要求する場合だけ導入
 - 正常系 baseline、原因調査、修正、再テスト、Cleanup
 
 受講者の操作を講師が先回りして完了しないでください。事前作成済みの Hub リソースについても、作成画面と設計値の対応を確認させます。
@@ -71,15 +74,18 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 - [ ] IIS が組織指定イメージでインストールできる。追加ソースや再起動が必要なら開催前に対応を設計。
 - [ ] 両 VM の TCP/80 Listen と localhost HTTP を確認。
 - [ ] UDR 前は Spoke 間が失敗し、Next hop は None、Hub 宛ては Peering。
+- [ ] Lab 2 の Hub 宛て Next hop は経路照会用 `10.0.1.4` で確認でき、まだ作成していない Firewall の Private IP に依存しない。
 - [ ] Firewall Policy / Private ranges は既定、Private 宛て Network Rule 通信の送信元が元の VM IP であることをログで確認。
 - [ ] `/16` と `/0` を両 Spoke に関連付けると、両方向の新規 TCP/80・HTTP が成功。
-- [ ] AzureCloud:443 の管理許可と明示的 outbound の下で、拡張機能の導入と診断が成功。
-- [ ] VM Agent は Ready、Network Watcher Agent は Succeeded。
-- [ ] Network Watcher の `169.254.169.254:80`、`168.63.129.16:8037` を組織のゲスト制御が妨げない。
+- [ ] AzureCloud:443 の管理許可と明示的 outbound の下で、必要な管理通信が成功。拡張機能の HostGAPlugin 経由の通信と、拡張機能自身の Public 通信要件を区別。
+- [ ] Windows ライセンス認証の `azkms.core.windows.net:1688` が許可され、OS 認証を確認できる。広い AzureCloud 許可は Lab 専用の簡略化と説明。
+- [ ] VM Agent は Ready。Connection troubleshoot は agentless 対応を踏まえて使用方式を決め、必要な場合だけ Network Watcher Agent の Succeeded を確認。
+- [ ] Azure VM Agent の `168.63.129.16:80,32526`、Agent 使用の診断では `169.254.169.254:80` と `168.63.129.16:8037` を組織のゲスト制御が妨げない。
 - [ ] Port scanner 用に宛先 NSG / ゲストが `168.63.129.16 → TCP/80` を許可。
-- [ ] Connection troubleshoot の 4 診断、Next hop、Effective Routes、Effective Security Rules の現在の UI を確認。
+- [ ] Connection troubleshoot の使用可能な診断、Next hop、Effective Routes、Effective Security Rules の現在の UI を確認。利用できない検査は個別画面と実通信で補完。
 - [ ] 専用 Lab RG 外の Network Watcher に対しても、受講者アカウントで診断を実行できる。不要な共用リソースの変更権限は与えていない。
 - [ ] 構造化ログの送信先・カテゴリが正しく、`AZFWNetworkRule` に Allow / Rule 名が到着。
+- [ ] Firewall Resource ID と再テスト開始 UTC を記録し、障害前・復旧前の古い Allow を今回の証拠と混同しない。
 - [ ] 後述の障害で確実に新規通信が失敗し、修復後は両方向が復旧。
 - [ ] 管理経路の Bastion は障害中も使える。復旧は Portal の制御プレーンから実施可能。
 - [ ] 実測時間を記録し、説明や VM 作成に時間がかかる場合は開始前の接続確認枠を別途確保。
@@ -92,7 +98,8 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 - Peering の転送許可は Portal の Local / Remote の見出しだけで判断せず、「どの VNet がどこからの転送を受信するか」を説明します。本 Lab は両側で Allow に統一します。
 - Azure Firewall は VPN Gateway ではありません。Use remote gateways / Gateway transit を有効にしません。
 - 本 Lab の VM は Windows Server です。IIS 導入後に TCP/80 の待受を確認してからネットワーク疎通を評価します。
-- 管理用 AzureCloud:443 の許可は広い簡略化です。本番環境の推奨最小権限構成と説明しないでください。
+- 管理用 AzureCloud:443 と Windows KMS 用 AzureCloud:1688 の許可は広い簡略化です。本番環境の推奨最小権限構成と説明しないでください。
+- Next hop / Effective Routes の照会に Network Watcher Agent は不要です。Connection troubleshoot も現行は agentless 対応のため、Agent 未導入だけを失敗や不合格の理由にしません。Agentless / Agent 使用の方式は baseline と障害時でそろえます。
 - Azure Firewall の Application Rule は本編に不要です。HTTPS が通るだけでは Application Rule の適用を証明できず、Network Rule が先に許可する場合があります。
 - `/0` だけで non-transitive の学習を済ませず、両方向の明示的 `/16` と Next hop の関係を観察させます。
 - Firewall を全ホップが見えるルーターと同じように扱いません。Next hop は設定上の転送先、Rule ログは実トラフィックの別の証拠です。
@@ -146,6 +153,8 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 
 受講者ガイドに沿って調査させます。変更箇所や「UDR の障害」と先に断定しません。
 
+投入・障害後のテスト・復旧後のテストでそれぞれ UTC 開始時刻を記録します。ログ比較では [Lab 5 の KQL](./lab-guide/05-validate-connectivity-and-routing.md#56-firewall-の実トラフィックのログを確認する) の対象 Resource ID と `TimeGenerated` 条件を使い、過去 30 分の検索結果に残る正常時の Allow を、障害中や復旧後の新しい接続の証拠にしないよう指導します。
+
 ## 6. 期待する観測と解釈
 
 | 観測対象 | 期待する状態 | 解釈・指導上の注意 |
@@ -153,7 +162,7 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 | 両 VM Running / localhost:80 | 成功 | サーバー未起動・IIS 未準備ではない |
 | Hub Bastion から両 VM の RDP | 原則継続可能 | Hub への Peering は別の、より具体的な経路 |
 | VM 1 → VM 2 の新規 TCP/80 / HTTP | 失敗 | Source 側の相手宛て `/16` が破棄 |
-| Connection troubleshoot | 到達不可。UDR / Next hop 等の異常が示される場合あり | 具体的な文言・ホップ表示は固定の採点条件にしない |
+| Connection troubleshoot | 到達不可または経路等の異常が示されることを確認し、実通信も失敗 | Agentless / Agent 使用、検査項目により表示は異なる。具体的な文言・ホップ表示は固定の採点条件にしない |
 | VM 1 の Next hop | **None**、Route Table = `rt-spoke1` | baseline の VirtualAppliance / Firewall IP と異なる |
 | VM 1 の Effective Routes | Active / User / `10.2.0.0/16` / **None** | 設定の差分と原因が対応 |
 | VM 1 の `0.0.0.0/0` | Virtual appliance / 正常な Firewall IP のまま | `/16` が最長一致なので救済しない |
@@ -179,7 +188,7 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 5. Save → 成功・反映を待ちます。
 6. Next hop が Firewall Private IP、Effective Routes の `/16` が Active / User / Virtual appliance に戻ったことを確認。
 7. 両方向の新規 Test-NetConnection、curl の相手 VM 名、Connection troubleshoot の成功を確認。
-8. Firewall の Allow をログ到着後に再確認。正常時と復旧後の証跡を残します。
+8. Firewall の Allow をログ到着後に再確認。自分の Resource ID と、復旧後の再テスト開始 UTC 時刻以降に絞り、正常時と復旧後それぞれの証跡を残します。
 
 復旧のために Spoke 間の直接 Peering を作ったり、NSG / Firewall を外したりした場合は合格にしません。**元の設計へ戻す**ことが目標です。
 

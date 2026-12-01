@@ -41,7 +41,7 @@ Lab 5 の正常な環境をそのまま使います。新規 VNet / VM / Firewal
 
 ### 6.2 症状とテスト条件をそろえる
 
-1. VM 1 の Bastion タブで 5.1 の TCP/80 と HTTP テストを再実行し、時刻・エラーを記録します。
+1. VM 1 の Bastion タブで 5.1 の TCP/80 と HTTP テストを再実行し、先頭に出力される UTC 開始時刻・エラーを記録します。
 2. VM 1 / VM 2 の Running、Private IP、各 localhost:80 を確認します。
 3. Source = `10.1.1.4`、Destination = `10.2.1.4`、TCP/80 であることを明記。DNS 名を使わず、DNS の影響を切り離します。
 4. 逆方向の新規接続も試し、「逆方向は未確認」「逆方向も失敗」など事実を記録します。逆方向が成功するとは仮定しません。
@@ -50,8 +50,8 @@ Lab 5 の正常な環境をそのまま使います。新規 VNet / VM / Firewal
 ### 6.3 Connection troubleshoot を実行する
 
 1. Network Watcher → Connection troubleshoot。
-2. Lab 5 と同じ Source VM / Destination VM、IPv4、TCP/80、同じ Diagnostics tests で実行します。
-3. Connectivity / NSG diagnostic / Next hop / Port scanner の各結果を展開。
+2. Lab 5 と同じ Source VM / Destination VM、IPv4、TCP/80、同じ診断方式（Agentless / Agent 使用）と Diagnostics tests で実行します。
+3. Connectivity / NSG diagnostic / Next hop / Port scanner のうち、実行した各結果を展開。使用できない項目は個別の診断画面や実通信テストで補完します。
 4. エラー名、どの検査が成功・失敗したか、未実行・診断そのもののエラーを分けて記録します。
 5. `Unreachable` などの表示だけで原因確定にせず、次の独立した観測へ進みます。
 
@@ -84,7 +84,7 @@ Lab 5 の正常な環境をそのまま使います。新規 VNet / VM / Firewal
 
 1. `afw-hub` → Overview で Provisioning state / 関連 Policy を確認。
 2. `afwp-hub` → Network rules で、該当する Source / Destination / TCP/80 の Allow が存在するかを確認。
-3. workspace → Logs で 5.6 の KQL を実行。障害発生後の時刻に絞り、今回の新規接続が到達しているか、Allow / Deny はどうかを調べます。
+3. 新しい curl テストの直前に `[DateTime]::UtcNow.ToString('o')` で UTC 開始時刻を記録。workspace → Logs で [5.6 の KQL](./05-validate-connectivity-and-routing.md#56-firewall-の実トラフィックのログを確認する) の Firewall ID を自分の値にし、時刻条件を **`where TimeGenerated >= datetime(今回記録したUTC開始時刻)`** に置き換えて実行します。説明用の時刻文字列は実際の `Z` 付き時刻に置き換えます。障害前の Allow を除外して、今回の新規接続が到達しているか、Allow / Deny はどうかを調べます。
 4. 反映遅延、検索時間、Resource ID、診断設定、直近の正常ログを確認します。**ログがないこと単独では原因を確定できません。**
 5. 補助として Firewall → Metrics → Firewall health、Network rule hit count 等、表示されるメトリックを時間範囲・集計とともに確認します。全体的な稼働確認には使えますが、1 フローの許可・到達の証明にはしません。
 
@@ -105,10 +105,10 @@ Lab 5 の正常な環境をそのまま使います。新規 VNet / VM / Firewal
 ### 6.9 復旧を再テストする
 
 1. Next hop と Source NIC の Effective Routes を更新し、正常時と一致することを確認。
-2. VM 1 → VM 2 の **新規 TCP 接続 + HTTP 応答**を再確認。
+2. `[DateTime]::UtcNow.ToString('o')` で復旧後のテスト開始 UTC を記録してから、VM 1 → VM 2 の **新規 TCP 接続 + HTTP 応答**を再確認。
 3. VM 2 → VM 1 も新規接続で再確認。
 4. Connection troubleshoot を同じ条件で再実行し、到達性の復旧を確認。
-5. Firewall の該当 Allow を、ログ到着後に確認。未到着なら再確認予定を残します。
+5. Firewall の該当 Allow を、ログ到着後に確認。**復旧後の再テスト開始 UTC 時刻以降**に絞り、baseline の古い Allow ではなく今回の通信であることを確認します。未到着なら再確認予定を残します。
 6. 実施した修正値、復旧時刻、証跡を記録し、講師と振り返ります。
 
 ### 調査・復旧記録表

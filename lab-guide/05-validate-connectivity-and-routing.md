@@ -29,7 +29,7 @@
 1. Bastion 内の VM 1 の PowerShell で実行します。
 
 ```powershell
-Get-Date -Format o
+[DateTime]::UtcNow.ToString('o')
 Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
 curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.2.1.4/
 if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
@@ -39,13 +39,13 @@ if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 3. VM 2 からも同様に実行します。
 
 ```powershell
-Get-Date -Format o
+[DateTime]::UtcNow.ToString('o')
 Test-NetConnection 10.1.1.4 -Port 80 -InformationLevel Detailed
 curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.1.1.4/
 if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
 ```
 
-4. 両方向のテスト時刻と結果を保存します。これらは毎回新しい TCP 接続で実行します。
+4. 両方向のテスト開始時刻と結果を保存します。先頭の出力は **UTC（末尾が `Z`）**であり、Firewall ログの `TimeGenerated` と比較できます。これらは毎回新しい TCP 接続で実行します。
 
 ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だけでネットワーク障害と判断しないでください。
 
@@ -66,12 +66,14 @@ ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だ�
 | Protocol | TCP |
 | Destination port | `80` |
 | Source port | 空欄、自動選択 |
-| Diagnostic tests | Connectivity、NSG diagnostic、Next hop、Port scanner（表示される項目） |
+| Diagnostic tests | Connectivity、NSG diagnostic、Next hop、Port scanner のうち使用できる項目。Agentless / Agent 使用の方式も記録 |
 
 3. `Run diagnostic tests / 診断テストの実行`。
 4. 到達性は Reachable / 成功相当、NSG は許可相当を確認。診断の各テストを展開し、実行できた項目と未実行の項目を分けて記録します。
 5. Source / Destination を入れ替え、VM 2 → VM 1 も実行します。
 6. 結果をスクリーンショットまたは Export to CSV で保存します。
+
+現行の Connection troubleshoot は agentless に対応しています。画面に出る項目や必要な Agent は診断方式によって異なるため、すべての環境で 4 検査が同じ形で表示されるとは限りません。使用できない検査は「未実行」とし、Next hop と Effective Security Rules の個別画面、Bastion 内の実通信テストで補完します。Agent が不要な方式を、拡張機能未導入だけで異常と扱わないでください。[S7]
 
 **注意:** Port scanner はプラットフォームからの別の検査であり、Source VM からの経路の成功を単独で証明しません。診断の図に Firewall が独立したホップとして表示されない場合もあります。ホップ数や全中継装置の表示を合否条件にせず、次の Next hop と経路表、ログを組み合わせます。
 
@@ -127,25 +129,28 @@ ping / ICMP は本 Lab の許可条件ではありません。ping の失敗だ�
 
 ### 5.6 Firewall の実トラフィックのログを確認する
 
-1. 5.1 の curl を両方向にもう一度実行し、時刻を記録します。
+1. 5.1 の curl を両方向にもう一度実行し、**実行直前の UTC 時刻**を記録します。
 2. Portal → `law-aznet-lab-xx` → Logs。
 3. Simple mode の画面なら KQL mode / Query editor に切り替えます。
-4. 次の KQL を実行します。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
+4. 次の KQL の **`<FW_RESOURCE_ID>` を、Lab 3 で記録した自分の Firewall の Resource ID 全体に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
 
 ```kusto
 AZFWNetworkRule
 | where TimeGenerated > ago(30m)
+| where _ResourceId =~ "<FW_RESOURCE_ID>"
 | where (SourceIp == "10.1.1.4" and DestinationIp == "10.2.1.4")
     or (SourceIp == "10.2.1.4" and DestinationIp == "10.1.1.4")
-| where DestinationPort == 80
+| where Protocol =~ "TCP" and DestinationPort == 80
 | project TimeGenerated, SourceIp, SourcePort, DestinationIp, DestinationPort,
-          Protocol, Action, RuleCollection, Rule, _ResourceId
+          Protocol, Action, ActionReason, RuleCollection, Rule, _ResourceId
 | order by TimeGenerated desc
 ```
 
 5. 自分の `afw-hub` の `_ResourceId`、該当の送信元 / 宛先、`Action = Allow`、作成した Rule 名を確認します。
-6. 両方向の新規接続のログを保存。応答パケットの各々に別 Rule のログが出ることを合否条件にしません。
+6. **今回記録した開始時刻以降の**両方向の新規接続のログを保存。以前の Allow だけを見て今回の成功としないでください。応答パケットの各々に別 Rule のログが出ることを合否条件にしません。
 7. テーブルがまだない、または結果がない場合は、診断設定の保存時刻・カテゴリ・workspace・Resource specific・検索時間を確認します。初回反映待ちと実際の未到達を区別してください。
+
+障害時・復旧後は検索範囲の使い回しに注意してください。上の `where TimeGenerated > ago(30m)` を、`where TimeGenerated >= datetime(記録したUTC開始時刻)` に置き換えると、その再テスト以降に限定できます。`記録したUTC開始時刻` は説明用の文字列なので、実行前に実際の `Z` 付き時刻に置き換えます。たとえば UTC の出力が `2026-12-01T06:10:00.0000000Z` なら `datetime(2026-12-01T06:10:00.0000000Z)` です。例示の日付をそのまま使用しないでください。
 
 構造化ログの初回反映は最大 30 分程度かかる場合があります。3 時間枠では講師が事前に診断設定を準備します。遅延があれば、通信 / Next hop / Effective Routes の baseline を先に保存し、**ログだけは「未確認・理由・再確認時刻」を記録**して講師に報告します。存在しないログを成功扱いにはしません。
 
@@ -169,16 +174,18 @@ AZFWNetworkRule
 | 項目 | VM 1 → VM 2 | VM 2 → VM 1 |
 |---|---|---|
 | Source / Destination IP・port | | |
-| 日時（タイムゾーン込み） | | |
+| テスト開始 UTC 時刻（`Z` 付き） | | |
 | Test-NetConnection 結果 | | |
 | HTTP 応答の VM 名 | | |
 | Connection troubleshoot 結果 / 証跡名 | | |
+| 診断方式（Agentless / Agent 使用）・実行した検査 | | |
 | Next hop type / IP | | |
 | Route Table ID | | |
 | Effective Route: Prefix / Source / State | | |
 | Subnet と Route Table の関連付け | | |
 | Inbound / Outbound の許可 NSG 規則 | | |
 | Firewall Allow / Rule 名 / 時刻、または未確認理由 | | |
+| Firewall Resource ID / ログの検索開始 UTC | | |
 
 一般 Internet へのアクセスは本編の成功条件ではありません。管理用以外に広い許可は追加しないでください。
 

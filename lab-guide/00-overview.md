@@ -70,7 +70,7 @@ Spoke 同士の直接 Peering は作成しません。
 | Log Analytics workspace | `law-aznet-lab-xx` | 1 | Firewall 構造化ログ。従量課金 |
 | Diagnostic setting | `diag-afw-to-law` | 1 | Firewall の子設定、Resource specific |
 | Network Watcher | リージョンに存在するインスタンス | 原則 1 | Subscription / Region 単位。通常 `NetworkWatcherRG` 内 |
-| Network Watcher Agent | 各 VM の拡張機能 | 2 | Windows 用。Lab 4 後に導入・確認 |
+| Network Watcher Agent（必要な場合のみ） | 各 VM の拡張機能 | 0～2 | 現行の Connection troubleshoot は agentless 対応。使用する診断が要求する場合だけ Windows 用を導入 |
 
 > **SKU の注意:** Hub の Bastion で両 Spoke を管理するため、専用配置の Basic を使用します。Developer SKU は同じ VNet の VM 向けであり、本構成の代替にはしません。既定のワンクリック作成で意図せず Standard を作らないよう、手動構成を選びます。[S8]
 
@@ -100,7 +100,7 @@ Azure は Subnet の先頭 4 アドレスと末尾 1 アドレスを予約しま
 | `rt-spoke2` | `to-spoke1-via-fw` | `10.1.0.0/16` | Virtual appliance | `<FW_PRIVATE_IP>` |
 | 両方 | `default-via-fw` | `0.0.0.0/0` | Virtual appliance | `<FW_PRIVATE_IP>` |
 
-`/16` の 2 経路が Spoke 間通信の学習対象です。`0.0.0.0/0` は、Public IP のない VM に **明示的な外向き経路**を用意し、拡張機能や Run Command の管理通信を可能にするためです。暗黙の default outbound access には依存しません。
+`/16` の 2 経路が Spoke 間通信の学習対象です。`0.0.0.0/0` は、Public IP のない VM に **明示的な外向き経路**を用意し、Run Command の結果返却や Windows ライセンス認証などに使用します。暗黙の default outbound access には依存しません。Network Watcher の agentless 診断と、Azure VM Agent / 拡張機能 / Windows の外向き通信要件は区別します。
 
 ## 0.4 Lab 全体・各 Lab の所要時間
 
@@ -128,7 +128,7 @@ Azure Firewall、Bastion、VM のデプロイ時間や診断ログの到着時�
 | 講師・開催前 | Bastion Basic と Public IP | Lab 2 から Portal 内 RDP を使用 |
 | 講師・開催前 | Log Analytics、Firewall Diagnostic setting、リージョンの Network Watcher | ログ初期化待ちを先行。VM Agent の必要通信も事前リハーサル |
 | 受講者・当日 | Spoke VNet、Subnet、VM、NSG、Peering、IIS | 基本ネットワークから自身で構築 |
-| 受講者・当日 | Firewall の Network Rule、Route Table、UDR、関連付け、Network Watcher Agent | Policy と経路による制御を自身で構成 |
+| 受講者・当日 | Firewall の Network Rule、Route Table、UDR、関連付け、診断方式の確認（必要時のみ Agent 導入） | Policy と経路による制御を自身で構成 |
 | 受講者・当日 | 正常時記録、調査、修正、再テスト、Cleanup | 同じ環境で完結 |
 
 事前デプロイは学習項目の省略ではありません。各 Lab の「作成手順」を読みながら、既存リソースの同じ設定を一つずつ照合します。**既存と同名のリソースを再作成したり、既存 RG を削除したりしないでください。**
@@ -139,6 +139,7 @@ Azure Firewall、Bastion、VM のデプロイ時間や診断ログの到着時�
 
 - Azure Portal にサインインできる Azure Subscription。会社の本番・共用業務ネットワークでは実施しないこと。
 - 受講者専用 RG に Contributor 相当の作成・変更権限。講師が事前に RBAC を付与します。
+- **新規 RG の作成権限は別です。** 既存 RG スコープの Contributor だけでは新しい RG を作れません。標準進行では講師が RG を先に作成します。ゼロからの進行で受講者自身が RG を作る場合だけ、Subscription スコープの `Microsoft.Resources/subscriptions/resourceGroups/write` 等の必要権限を管理者が事前確認します。便宜的に Subscription 全体の Contributor を付与しません。
 - Network Watcher のリージョン有効化など、専用 RG 外の作業は Subscription 管理者が事前実施。受講者に不要な Subscription 全体の権限は与えません。
 - **診断を実行する権限も必要です。** 対象の Network Watcher が `NetworkWatcherRG` にある場合、Lab 専用 RG の Contributor だけでは診断アクションの権限が不足します。講師が対象 Network Watcher への必要な診断権限を事前付与し、受講者アカウントで Next hop / Connection troubleshoot を試します。共用の Network Watcher を変更・削除できる権限を安易に付与せず、具体的なアクションは [公式 RBAC 一覧](https://learn.microsoft.com/azure/network-watcher/rbac-permissions) と講師用ガイドを参照します。
 - 対象 workspace のログ参照権限（例: Log Analytics Reader）と、必要に応じた診断設定作成権限。
@@ -167,6 +168,7 @@ Azure Firewall、Bastion、VM のデプロイ時間や診断ログの到着時�
 | VM 1 / NIC 実名 / IP | |
 | VM 2 / NIC 実名 / IP | |
 | Firewall Private IP `<FW_PRIVATE_IP>` | |
+| Firewall Resource ID `<FW_RESOURCE_ID>`（ログの対象識別用） | |
 | Firewall Public IP / Policy | |
 | Network Watcher の RG / 名前 | |
 | Workspace 名 | |

@@ -8,7 +8,7 @@
 
 > **このガイドの使い方**  
 > Lab 1 で用意した同じ環境を Cleanup まで使用します。別のトラブルシューティング用環境は作りません。  
-> 本書は受講者に配布できます。障害投入方法と解答は、配布対象を分けた [講師用ガイド](./Azure-Networking-Instructor-Guide.md) にあります。Lab 6 に進むまで、その資料は開かないでください。
+> 本書は受講者に配布できます。障害投入方法と解答は講師用の別資料で管理します。**Lab 6 の調査・復旧が終わるまで、講師用資料は開かないでください。** 公開リポジトリには解答も含まれるため、ブラインド演習では講師が受講者向けファイルだけを別途配布します。公開状態で解答へのアクセス自体を制限できるわけではありません。
 >
 > Portal の表示は言語・リージョン・更新で変わります。日本語名に加え、検索に使える英語名を併記します。メニューが見つからない場合はリソース内の検索を使い、[参考資料](./lab-guide/09-references.md) の Microsoft Learn の Portal 手順を優先してください。画面の位置ではなく、**対象リソース・設定項目・値**を照合します。
 
@@ -24,7 +24,7 @@
 | [Lab 1 - Build the virtual networks](./lab-guide/01-build-virtual-networks.md) | VNet、Subnet、NSG、VM、Bastion | 35 分 |
 | [Lab 2 - Configure Hub-Spoke peering](./lab-guide/02-configure-hub-spoke-peering.md) | 双方向 Peering、IIS、非推移性の確認 | 20 分 |
 | [Lab 3 - Deploy Azure Firewall](./lab-guide/03-deploy-azure-firewall.md) | Firewall、Policy、Network Rule、診断ログ | 20 分 |
-| [Lab 4 - Configure routing](./lab-guide/04-configure-routing.md) | UDR、Subnet 関連付け、Network Watcher Agent | 20 分 |
+| [Lab 4 - Configure routing](./lab-guide/04-configure-routing.md) | UDR、Subnet 関連付け、診断方式の確認 | 20 分 |
 | [Lab 5 - Validate connectivity and routing](./lab-guide/05-validate-connectivity-and-routing.md) | 双方向の通信・経路確認、baseline の記録 | 25 分 |
 | [Lab 6 - Troubleshoot a connectivity failure](./lab-guide/06-troubleshoot-connectivity-failure.md) | 症状から証拠を集め、原因特定・修正・復旧確認 | 35 分 |
 | [Optional Challenges](./lab-guide/07-optional-challenges.md) | NSG Failure と Routing Failure の比較、関連付けの影響 | 各 10～15 分・別枠 |

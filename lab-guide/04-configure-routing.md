@@ -86,16 +86,18 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 
 **理由:** Route Table の経路は、関連付けた Subnet 内の NIC に適用されます。作成しただけでは有効になりません。Hub の AzureFirewallSubnet や AzureBastionSubnet にこれらの Route Table を関連付けないでください。
 
-### 4.5 Network Watcher と Agent を準備する
+### 4.5 Network Watcher と診断方式を確認する
 
 1. Portal 検索 → `Network Watcher` → Overview。対象 Subscription / Region が Enabled であることを確認します。
 2. 無効の場合は講師に依頼します。通常は VNet 作成時に有効になりますが、自動化を無効にした Subscription 等では別途有効化が必要です。
-3. 各 VM → `Extensions + applications / 拡張機能とアプリケーション`。
-4. `AzureNetworkWatcherExtension` または Network Watcher Agent が存在し Succeeded なら追加不要です。
-5. なければ Add → `Network Watcher Agent` を検索 → **Windows 用**を選択 → Next / Create。完了を待ちます。
-6. 両 VM の Overview / Properties で VM Agent が Ready、拡張機能が Succeeded であることを確認します。
+3. 現行の **Connection troubleshoot は agentless の診断に対応しており、Network Watcher Agent は一律必須ではありません**。講師が開催前に使用できる診断方式・項目を確認します。Agent なしで実行できる場合、追加インストールはせず Lab 5 へ進みます。[S7]
+4. 使用する診断が Agent の導入を明示的に要求する場合だけ、各 VM → `Extensions + applications / 拡張機能とアプリケーション` を開きます。
+5. Windows 用の `AzureNetworkWatcherExtension` または Network Watcher Agent が Succeeded なら追加不要。なければ Add → `Network Watcher Agent` → Windows 用 → Next / Create。完了を待ちます。
+6. 両 VM の VM Agent が Ready であることを確認。Network Watcher Agent を使用する方式では、その拡張機能の Succeeded も確認します。使用した方式と実行可能な診断項目を baseline に記録し、Lab 6 でもそろえます。
 
-> Agent の導入や診断で失敗する場合は、エラーを保存し、VM Agent の状態、3.3 の管理許可、4.3 の明示的 outbound、公式の Agent 通信要件を確認します。組織のゲスト制御などで必要通信が追加されている場合は講師が対象を特定して許可します。「診断が実行できない」を「相手 VM に到達できない」と同一視しません。[S7][S9]
+> Agent の導入や診断で失敗する場合は、エラーを保存し、RBAC、VM Agent の状態、使用する診断方式、3.3 の管理許可、4.3 の明示的 outbound、公式の通信要件を確認します。プラットフォームが Agent を要求していないのに、Agent 未導入だけを失敗原因にしません。「診断が実行できない」を「相手 VM に到達できない」と同一視しないでください。[S7][S9][S12]
+
+Windows のライセンス認証が Lab 4 前に未完了でも、Spoke 間の経路障害と混同しません。ここまでの設定後は KMS 用 TCP/1688 の外向き経路・許可があるため、講師はリハーサルで OS の認証も確認します。認証や Windows Update の問題を、検証対象である Private IP 間 TCP/80 の失敗と分けて扱います。
 
 ### 4.6 経路の選択を予想する
 
@@ -112,7 +114,7 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 - [ ] 各 Route Table に相手 Spoke `/16` と管理用 `/0` がある。
 - [ ] すべて Next hop type = Virtual appliance、IP は Firewall の実測 Private IP。
 - [ ] 関連付けは Spoke と番号が一致し、各 snet-workload に適用されている。
-- [ ] 両 VM の Network Watcher Agent が Succeeded。
+- [ ] 診断方式を確認。Agent が必要な方式の場合のみ、両 VM の該当拡張機能が Succeeded。
 
 ## Expected Result
 

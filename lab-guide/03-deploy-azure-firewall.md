@@ -28,6 +28,8 @@ Peering は完成していますが、Spoke 間通信はまだ未到達です。
 
 事前デプロイ済みなら、Firewall の Overview / Configuration と Policy の Overview を開いて下表を照合し、**作成は行わず 3.2 へ**進みます。
 
+事前デプロイ済みの場合も、Private IP / Public IP / Policy 名に加え、Firewall の Properties または JSON View 等から **Resource ID `<FW_RESOURCE_ID>`** を記録します。未作成の場合は作成完了後に同じ情報を記録してください。Resource ID はログを自分の Firewall に限定するために使います。
+
 1. 上部検索 → `Firewalls / ファイアウォール` → Create。
 2. 以下を入力します。
 
@@ -62,7 +64,7 @@ Peering は完成していますが、Spoke 間通信はまだ未到達です。
 |---|---|
 | Name | `rc-spoke-http` |
 | Rule collection type | Network |
-| Priority | `200` |
+| Rule collection の Priority | `200`（Group 自体の Priority ではない） |
 | Action | Allow |
 | Rule collection group | `DefaultNetworkRuleCollectionGroup` |
 
@@ -86,12 +88,13 @@ Peering は完成していますが、Spoke 間通信はまだ未到達です。
 | Rule name | Source type / Source | Protocol | Destination type / Destination | Destination port |
 |---|---|---|---|---|
 | `allow-vm-agent-https` | IP Address / `10.1.1.4,10.2.1.4` | TCP | Service Tag / `AzureCloud` | `443` |
+| `allow-windows-kms` | IP Address / `10.1.1.4,10.2.1.4` | TCP | Service Tag / `AzureCloud` | `1688` |
 
 4. 複数 Source を個別の入力欄で指定する UI なら 2 個登録します。保存して更新成功を待ちます。
 
-**理由と制約:** Public IP のない VM の管理通信、特に Run Command の結果返却に Azure の Public IP 宛て TCP/443 が必要です。Lab 4 の `0.0.0.0/0 → Firewall` と組み合わせます。`AzureCloud` は Azure 全体の広い範囲であり、特定の管理サービスだけを意味しません。**本 Lab 専用の簡略化**で、本番向けの最小権限ルールではありません。VM の Windows Update やあらゆる Internet サイトへの通信を保証するものでもありません。[S9]
+**理由と制約:** Run Command の結果返却等に Azure の Public IP 宛て TCP/443、Azure Public Cloud の Windows ライセンス認証には `azkms.core.windows.net:1688` への通信が必要です。Lab 4 の `0.0.0.0/0 → Firewall` と組み合わせます。TCP/443 の許可だけでは Windows の認証要件を満たしません。`AzureCloud` は Azure 全体の広い範囲であり、特定の管理サービスや KMS だけを意味しません。Source を今回の 2 VM に絞った **Lab 専用の簡略化**で、本番向けの最小権限ルールではありません。Windows Update や一般 Web サイトへの通信を保証するものでもありません。[S9][S12]
 
-Network Watcher Agent のプラットフォーム通信 `169.254.169.254:80` と `168.63.129.16:8037`、Azure VM Agent のプラットフォーム通信もゲスト / NSG で妨げないでください。これらのプラットフォーム宛て通信を一般の Internet 通信と混同しません。[S7]
+Network Watcher Agent を使用する診断では `169.254.169.254:80` と `168.63.129.16:8037`、Azure VM Agent では `168.63.129.16` の TCP/80・32526 等のプラットフォーム通信をゲスト / NSG / Proxy で妨げないでください。サポート対象の Windows VM Agent は HostGAPlugin のプライベートチャネル経由で拡張機能パッケージの取得・状態報告を行えるため、「すべての拡張機能に Public Internet 接続が必須」とは限りません。拡張機能自身の追加通信要件や Run Command の結果返却は別途確認します。[S7][S12]
 
 ### 3.4 Firewall のログを有効にする
 
@@ -119,7 +122,7 @@ Application Rule を追加しても、先に許可される Network Rule があ�
 - [ ] Firewall / Policy は Standard、Private IP を記録した。
 - [ ] Policy は `afw-hub` に関連付け済み。
 - [ ] 新規接続用の Spoke 間 HTTP ルールが 2 個ある。
-- [ ] 管理用 AzureCloud:443 ルールと診断設定を確認した。
+- [ ] 管理用 AzureCloud:443、Windows 認証用 AzureCloud:1688 のルールと診断設定を確認した。
 
 ## Expected Result
 

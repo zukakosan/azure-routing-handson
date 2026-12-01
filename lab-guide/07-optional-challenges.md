@@ -13,13 +13,15 @@
 1. 双方向の正常通信と Next hop を再確認。
 2. `nsg-spoke2` → Inbound security rules → Add。
 3. Name = `Deny-Lab-HTTP`、Priority = **105**、Source = IP Addresses / `10.1.1.4/32`、Source port = `*`、Destination = IP Addresses / `10.2.1.4/32`、Destination port = `80`、Protocol = TCP、Action = Deny。
-4. VM 1 から **新しい** curl 接続を実行し失敗を確認。既存接続では変化が見えない場合があります。
+4. 保存成功後、Effective Security Rules に新しい Deny が反映されたことを確認。VM 1 から **新しい** curl 接続を実行し失敗を確認します。既存接続では変化が見えない場合があります。
 5. Connection troubleshoot、Next hop、Effective Routes、Effective Security Rules、IP flow verify を調べます。
 6. 期待: Next hop と UDR は正常時と同じ、宛先 Inbound の `Deny-Lab-HTTP` が原因として観測される。
 7. 追加した **`Deny-Lab-HTTP` だけ**を削除。
 8. 双方向の新規 TCP/80 と HTTP 応答を再確認。
 
 **Key Concept:** Routing は転送先、NSG は許可・拒否です。NSG Priority 105 は既存 Allow の 110 より先に評価されます。Firewall ログに Allow があっても、宛先 NSG で止まる可能性があります。
+
+**診断結果の読み方:** Port scanner は送信元 VM とは別のプラットフォーム検査です。今回の Deny は `10.1.1.4` にだけ一致し、プラットフォーム送信元には `Allow-NW-PortProbe` が残るため、Port scanner が成功しても矛盾ではありません。対象フローの Connectivity と NSG diagnostic / IP flow verify を見て切り分けます。
 
 ## Challenge 2: Route Table を外すと、なぜ両 Spoke に届かないのか
 
