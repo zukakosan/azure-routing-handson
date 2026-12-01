@@ -6,12 +6,9 @@ import MarkdownIt from "markdown-it";
 import GithubSlugger from "github-slugger";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const home = "Azure-Networking-Lab-Guide.md";
-const sources = [
-  home,
-  ...readdirSync(join(root, "lab-guide")).filter((name) => name.endsWith(".md"))
-    .sort().map((name) => `lab-guide/${name}`),
-];
+const home = "lab-guide/00-overview.md";
+const sources = readdirSync(join(root, "lab-guide")).filter((name) => name.endsWith(".md"))
+  .sort().map((name) => `lab-guide/${name}`);
 const outputName = (source) => source === home ? "index.html" : source.replace(/\.md$/, ".html");
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -87,7 +84,7 @@ export function renderDocument(markdown, source) {
     if (href && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href)) {
       const url = new URL(href, `https://lab.invalid/${source}`);
       let target = decodeURIComponent(url.pathname.slice(1));
-      if (target === "lab-guide/") target = "lab-guide/00-overview.md";
+      if (target === "lab-guide/" || target === "Azure-Networking-Lab-Guide.md") target = home;
       if (!sources.includes(target)) throw new Error(`${source}: unknown local link ${href}`);
       token.attrSet("href", posix.relative(posix.dirname(outputName(source)), outputName(target)) + url.search + url.hash);
     }
