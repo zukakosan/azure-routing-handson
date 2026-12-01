@@ -99,11 +99,16 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 Test-NetConnection "<VM2_PRIVATE_IP>" -Port 80 -InformationLevel Detailed
 ```
 
-2. この段階では `TcpTestSucceeded: False` が期待値です。両 VM の localhost は成功していることを併せて確認します。
-3. ポータル検索 → `Network Watcher`。対象サブスクリプション / リージョンが有効であることを確認し、`次ホップ` を開きます。無効または権限エラーなら講師に依頼します。次ホップの照会には Network Watcher エージェントのインストールは不要です。
-4. ソース VM = `vm-spoke1-xxx`、NIC = 対象 VM に接続された NIC、ソース IP アドレス = `<VM1_PRIVATE_IP>`、宛先 IP アドレス = `<VM2_PRIVATE_IP>` → 次ホップを実行。
-5. UDR 等がない本構成では `10.0.0.0/8` のシステムルートにより **次ホップ = なし** が期待値です。
-6. 宛先を **`10.0.0.4`** に変更して再実行。ハブ宛ては `VirtualNetworkPeering` / 仮想ネットワーク ピアリング相当の経路になります。この IP は未使用のハブ `default` サブネット内にある**経路照会用**の値であり、VM 等が実在することや TCP/80 で応答することを求めません。ファイアウォールのプライベート IP ではなく、先行デプロイの完了を待たずに確認できます。
+2. `TcpTestSucceeded: False` を確認します。スポーク間はまだ通信できません。
+3. ポータル → `Network Watcher` → `次ホップ` を開き、ソース VM = `vm-spoke1-xxx`、ソース IP = `<VM1_PRIVATE_IP>` を指定します。
+4. 宛先 IP を次の 2 通りで実行し、結果を確認します。
+
+| 宛先 IP | 期待する次ホップ |
+|---|---|
+| `<VM2_PRIVATE_IP>`（スポーク 2） | なし |
+| `10.0.0.4`（ハブ） | 仮想ネットワーク ピアリング（`VirtualNetworkPeering`） |
+
+`10.0.0.4` は経路確認用の宛先です。この IP に実在する VM は不要です。
 
 **確認する問い:** 「ハブと各スポークが接続済みなのに、なぜ VM 1 から VM 2 に届かないのか」を自分の言葉で説明してください。
 
