@@ -59,6 +59,8 @@
 
 **スポーク 1–スポーク 2 のピアリングは追加しないでください。**
 
+![ハブのピアリング一覧で両スポークへの接続状態が Connected であることを確認](files/image-10.png)
+
 ### 2.3 Bastion で入り、両 VM に HTTP の待受を用意する
 
 1. `vm-spoke1-xxx` に Bastion で接続します（[接続手順：演習 1.6](./01-build-virtual-networks.md#16-各スポークで-bastion-開発者-sku-を利用開始する)）。
@@ -87,7 +89,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 
 **理由:** 相手に待受がない状態では、正しいネットワークでも TCP 接続に失敗します。両 VM の localhost 成功を先に確認し、以後の失敗を単なる「サーバー未準備」と混同しないようにします。
 
-> 再実行時、同名の Windows ファイアウォールルールが既に存在する場合は、そのルールが有効・TCP/80・許可であることを `Get-NetFirewallRule -Name AzureNetworkingLab-HTTP` と、その出力を `Get-NetFirewallPortFilter` に渡して確認します。一致する場合だけ、`New-NetFirewallRule` から次の `-Direction ... -Profile Any` までの **2 行全体**を省いてください。不一致やその他のエラーを無視して続行しません。IIS は通常イメージ内の機能で導入できます。ソース不足などで導入できない場合は講師に連絡し、ルーティングの障害として扱いません。
+![PowerShell で IIS サービスの起動、TCP 80 の待ち受け、localhost の HTTP 応答を確認](files/image-11.png)
 
 ### 2.4 ピアリングの非推移性を確認する
 
