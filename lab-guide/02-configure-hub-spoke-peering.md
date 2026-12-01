@@ -98,7 +98,7 @@ Test-NetConnection "<VM2_PRIVATE_IP>" -Port 80 -InformationLevel Detailed
 
 2. この段階では `TcpTestSucceeded: False` が期待値です。両 VM の localhost は成功していることを併せて確認します。
 3. ポータル検索 → `Network Watcher`。対象サブスクリプション / リージョンが有効であることを確認し、`次ホップ` を開きます。無効または権限エラーなら講師に依頼します。次ホップの照会には Network Watcher エージェントのインストールは不要です。
-4. ソース VM = `vm-spoke1-xxx`、NIC = 記録した NIC、ソース IP アドレス = `<VM1_PRIVATE_IP>`、宛先 IP アドレス = `<VM2_PRIVATE_IP>` → 次ホップを実行。
+4. ソース VM = `vm-spoke1-xxx`、NIC = 対象 VM に接続された NIC、ソース IP アドレス = `<VM1_PRIVATE_IP>`、宛先 IP アドレス = `<VM2_PRIVATE_IP>` → 次ホップを実行。
 5. UDR 等がない本構成では `10.0.0.0/8` のシステムルートにより **次ホップ = なし** が期待値です。
 6. 宛先を **`10.0.0.4`** に変更して再実行。ハブ宛ては `VirtualNetworkPeering` / 仮想ネットワーク ピアリング相当の経路になります。この IP は未使用のハブ `default` サブネット内にある**経路照会用**の値であり、VM 等が実在することや TCP/80 で応答することを求めません。ファイアウォールのプライベート IP ではなく、先行デプロイの完了を待たずに確認できます。
 

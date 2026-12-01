@@ -26,7 +26,7 @@
 
 ### 5.1 両方向の実通信を確認する
 
-1. `<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を演習 1 で記録した IP に置き換え、Bastion 内の VM 1 の PowerShell で実行します。
+1. `<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を各 VM の概要で確認した IP に置き換え、Bastion 内の VM 1 の PowerShell で実行します。
 
 ```powershell
 [DateTime]::UtcNow.ToString('o')
@@ -59,7 +59,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 | サブスクリプション / リージョン（表示される場合） | 本演習 |
 | ソースの種類 | 仮想マシン |
 | ソース VM | `vm-spoke1-xxx` |
-| ソース NIC / IP（選択がある場合） | 記録した NIC / `<VM1_PRIVATE_IP>` |
+| ソース NIC / IP（選択がある場合） | VM 1 に接続された NIC / `<VM1_PRIVATE_IP>` |
 | 宛先の種類 | 仮想マシンの選択 |
 | 宛先 VM | `vm-spoke2-xxx` |
 | 優先 IP バージョン | IPv4 |
@@ -132,7 +132,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 1. 5.1 の curl を両方向にもう一度実行し、**実行直前の UTC 時刻**を記録します。
 2. ポータル → `law-aznet-lab-xxx` → ログ。
 3. シンプルモードの画面なら KQL モード / クエリエディターに切り替えます。
-4. 次の KQL の **`<FW_RESOURCE_ID>` を演習 3 のリソース ID 全体に、`<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を演習 1 で記録した IP に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
+4. 次の KQL の **`<FW_RESOURCE_ID>` を演習 3 のリソース ID 全体に、`<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を各 VM の概要で確認した IP に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
 
 ```kusto
 AZFWNetworkRule
