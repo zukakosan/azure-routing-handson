@@ -4,7 +4,7 @@
 
 # 参考資料
 
-S1～S12 は Microsoft の製品ドキュメントです。S13 は Microsoft Q&A のコミュニティ回答であり、製品仕様を保証する一次資料とは区別します。手順は引用コピーではなく、この演習の IP アドレス計画・ハブアンドスポーク・検証要件に合わせて再構成しています。
+S1～S12 は Microsoft の製品ドキュメントです。手順は引用コピーではなく、この演習の IP アドレス計画・ハブアンドスポーク・検証要件に合わせて再構成しています。
 
 | ID | 公式資料 | 主に参照した内容 |
 |---|---|---|
@@ -20,13 +20,12 @@ S1～S12 は Microsoft の製品ドキュメントです。S13 は Microsoft Q&A
 | S10 | [Azure Firewall の監視](https://learn.microsoft.com/ja-jp/azure/firewall/firewall-diagnostics)、[AZFWNetworkRule テーブル](https://learn.microsoft.com/ja-jp/azure/azure-monitor/reference/tables/azfwnetworkrule) | リソース固有、初回ログ遅延、KQL 列名 |
 | S11 | [Azure Firewall の SNAT プライベート IP アドレス範囲](https://learn.microsoft.com/ja-jp/azure/firewall/snat-private-range)、[Azure Firewall の規則の処理](https://learn.microsoft.com/ja-jp/azure/firewall/rule-processing) | プライベート宛ての SNAT、ステートフル制御、ルール評価 |
 | S12 | [Windows VM の拡張機能](https://learn.microsoft.com/ja-jp/azure/virtual-machines/extensions/features-windows)、[Windows VM のライセンス認証のトラブルシューティング](https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/troubleshoot-activation-problems) | HostGAPlugin、VM エージェントのプラットフォーム通信、Windows KMS の TCP/1688 |
-| S13 | [Bastion 開発者 SKU の NSG 送信元制限に関する回答](https://learn.microsoft.com/answers/questions/6061815/azure-bastion-developer-nsg-source-restrictions-rd)（コミュニティ回答） | `VirtualNetwork → VM:TCP/3389` の接続確認例。開発者 SKU 専用の最小送信元や固定 IP を保証しない。各段階で実機確認が必要 |
 
 **検証範囲:** 本書は上記の公式仕様・ポータル手順に基づく設計レビューと静的整合性確認を行ったガイドです。この成果物作成時に Azure 実環境でのデプロイ・疎通・所要時間の実測は実施していません。演習用リソースの事前作成は不要です。当日は各演習の確認項目と講師用ガイドの成立確認項目を使用し、開催サブスクリプション・リージョン・組織ポリシー・当日のポータル UI で一連の動作確認を行います。事前作成しないことと、実機での成功が保証されることは別です。
 
 **レビューで確認した成立条件:** ハブ–スポークのピアリング、RFC1918 宛てネットワーク規則の既定 SNAT、両方向 `/16` の UDR、管理用 `/0`、サブネットの NSG、IIS の待受を組み合わせる設計です。ファイアウォールへの送出設定と実際の到達は別々に確認します。接続のトラブルシューティングは現行のエージェントレス対応を踏まえて診断方式を固定し、ログは対象ファイアウォールと各再テストの UTC 時刻で絞ります。これらの静的な確認を、Azure 実環境での合格証明とは扱いません。
 
-**開発者 SKU 構成の要確認事項:** 各スポークの管理接続は、UDR 設定前・設定後・障害中・復旧後に新規接続で確認します。開発者 SKU の VM 側の固定送信元は参照製品資料で確認できていないため、NSG の例を公式保証の最小権限設定とは扱いません。管理接続が成立しない状態では次の演習に進みません。
+**開発者 SKU 構成の要確認事項:** 各スポークの管理接続は、UDR 設定前・設定後・障害中・復旧後に新規接続で確認します。NSG は既定の VNet 内通信許可を利用する演習用構成であり、Bastion 専用の最小権限設定ではありません。管理接続が成立しない状態では次の演習に進みません。
 
 ---
 
