@@ -30,8 +30,8 @@
 
 ```powershell
 [DateTime]::UtcNow.ToString('o')
-Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
-curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.2.1.4/
+Test-NetConnection 10.2.0.4 -Port 80 -InformationLevel Detailed
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.2.0.4/
 if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 ```
 
@@ -40,8 +40,8 @@ if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 
 ```powershell
 [DateTime]::UtcNow.ToString('o')
-Test-NetConnection 10.1.1.4 -Port 80 -InformationLevel Detailed
-curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.1.1.4/
+Test-NetConnection 10.1.0.4 -Port 80 -InformationLevel Detailed
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 http://10.1.0.4/
 if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
 ```
 
@@ -59,7 +59,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 | サブスクリプション / リージョン（表示される場合） | 本演習 |
 | ソースの種類 | 仮想マシン |
 | ソース VM | `vm-spoke1-xxx` |
-| ソース NIC / IP（選択がある場合） | 記録した NIC / `10.1.1.4` |
+| ソース NIC / IP（選択がある場合） | 記録した NIC / `10.1.0.4` |
 | 宛先の種類 | 仮想マシンの選択 |
 | 宛先 VM | `vm-spoke2-xxx` |
 | 優先 IP バージョン | IPv4 |
@@ -80,7 +80,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 ### 5.3 次ホップで送出先を確かめる
 
 1. Network Watcher → `次ホップ`。
-2. ソース = VM 1 / NIC 1、ソース IP アドレス = `10.1.1.4`、宛先 IP アドレス = `10.2.1.4` → 実行。
+2. ソース = VM 1 / NIC 1、ソース IP アドレス = `10.1.0.4`、宛先 IP アドレス = `10.2.0.4` → 実行。
 3. 次を記録します。
 
 | 出力 | 正常時の期待値 |
@@ -89,7 +89,7 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 | 次ホップ IP | **`<FW_PRIVATE_IP>` と一致** |
 | ルート テーブル ID | `rt-spoke1-xxx` のリソース ID |
 
-4. VM 2 / `10.2.1.4` → `10.1.1.4` も実行。IP は同じファイアウォール、ルート テーブルは `rt-spoke2-xxx`。
+4. VM 2 / `10.2.0.4` → `10.1.0.4` も実行。IP は同じファイアウォール、ルート テーブルは `rt-spoke2-xxx`。
 
 **意味:** 次ホップは **Azure が送出先として選ぶ設定**を示します。それ自体はファイアウォールへの実到達、規則の許可、宛先応答を保証しません。[S6]
 
@@ -118,14 +118,14 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 
 1. 同じ NIC → `有効なセキュリティ規則`。見つからなければ Network Watcher → 有効なセキュリティ規則 → 対象 VM / NIC。
 2. **VM 1 の送信** と **VM 2 の受信** を確認します。
-3. ソース = `10.1.1.4`、宛先 = `10.2.1.4`、プロトコル = TCP、宛先ポート = 80 の場合に合致する規則を確認します。
+3. ソース = `10.1.0.4`、宛先 = `10.2.0.4`、プロトコル = TCP、宛先ポート = 80 の場合に合致する規則を確認します。
 4. VM 2 受信は `Allow-Spoke1-HTTP-xxx`、送信側は既定の許可規則が想定です。優先度 4000 の拒否より先に許可が評価されます。
 5. 逆方向についてもソース / 宛先を入れ替え、VM 1 受信の `Allow-Spoke2-HTTP-xxx` を確認します。
 6. 規則と関連付け元が分かるスクリーンショットまたは CSV を保存します。
 
 **意味:** ここで分かるのは Azure の NSG / 適用される管理規則です。ゲストの Windows ファイアウォール、IIS の状態、Azure Firewall の規則をまとめて検査する画面ではありません。
 
-必要なら Network Watcher → **IP フローの確認** で具体的なフローを検証します。たとえば宛先 VM 2 の受信ではローカル IP / ポート = `10.2.1.4:80`、リモート IP / ポート = `10.1.1.4:50000`、TCP として実行し、許可と規則名を確認します。`50000` は比較用の一時ポート例であり、実際の接続の送信元ポートを固定する指示ではありません。
+必要なら Network Watcher → **IP フローの確認** で具体的なフローを検証します。たとえば宛先 VM 2 の受信ではローカル IP / ポート = `10.2.0.4:80`、リモート IP / ポート = `10.1.0.4:50000`、TCP として実行し、許可と規則名を確認します。`50000` は比較用の一時ポート例であり、実際の接続の送信元ポートを固定する指示ではありません。
 
 ### 5.6 ファイアウォールの実トラフィックのログを確認する
 
@@ -138,8 +138,8 @@ ping / ICMP は本演習の許可条件ではありません。ping の失敗だ
 AZFWNetworkRule
 | where TimeGenerated > ago(30m)
 | where _ResourceId =~ "<FW_RESOURCE_ID>"
-| where (SourceIp == "10.1.1.4" and DestinationIp == "10.2.1.4")
-    or (SourceIp == "10.2.1.4" and DestinationIp == "10.1.1.4")
+| where (SourceIp == "10.1.0.4" and DestinationIp == "10.2.0.4")
+    or (SourceIp == "10.2.0.4" and DestinationIp == "10.1.0.4")
 | where Protocol =~ "TCP" and DestinationPort == 80
 | project TimeGenerated, SourceIp, SourcePort, DestinationIp, DestinationPort,
           Protocol, Action, ActionReason, RuleCollection, Rule, _ResourceId

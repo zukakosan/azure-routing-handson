@@ -93,12 +93,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 1. VM 2 の Bastion 接続を切断し、VM 1 に開発者 SKU で再接続します。VM 1 の PowerShell で実行します。
 
 ```powershell
-Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
+Test-NetConnection 10.2.0.4 -Port 80 -InformationLevel Detailed
 ```
 
 2. この段階では `TcpTestSucceeded: False` が期待値です。両 VM の localhost は成功していることを併せて確認します。
 3. ポータル検索 → `Network Watcher`。対象サブスクリプション / リージョンが有効であることを確認し、`次ホップ` を開きます。無効または権限エラーなら講師に依頼します。次ホップの照会には Network Watcher エージェントのインストールは不要です。
-4. ソース VM = `vm-spoke1-xxx`、NIC = 記録した NIC、ソース IP アドレス = `10.1.1.4`、宛先 IP アドレス = `10.2.1.4` → 次ホップを実行。
+4. ソース VM = `vm-spoke1-xxx`、NIC = 記録した NIC、ソース IP アドレス = `10.1.0.4`、宛先 IP アドレス = `10.2.0.4` → 次ホップを実行。
 5. UDR 等がない本構成では `10.0.0.0/8` のシステムルートにより **次ホップ = なし** が期待値です。
 6. 宛先を **`10.0.0.4`** に変更して再実行。ハブ宛ては `VirtualNetworkPeering` / 仮想ネットワーク ピアリング相当の経路になります。この IP は未使用のハブ `default` サブネット内にある**経路照会用**の値であり、VM 等が実在することや TCP/80 で応答することを求めません。ファイアウォールのプライベート IP ではなく、先行デプロイの完了を待たずに確認できます。
 
