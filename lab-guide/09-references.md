@@ -20,13 +20,13 @@ S1～S12 は Microsoft の製品ドキュメントです。S13 は Microsoft Q&A
 | S10 | [Monitor Azure Firewall](https://learn.microsoft.com/azure/firewall/firewall-diagnostics)、[AZFWNetworkRule table](https://learn.microsoft.com/azure/azure-monitor/reference/tables/azfwnetworkrule) | Resource specific、初回ログ遅延、KQL 列名 |
 | S11 | [Azure Firewall SNAT private IP address ranges](https://learn.microsoft.com/azure/firewall/snat-private-range)、[Azure Firewall rule processing](https://learn.microsoft.com/azure/firewall/rule-processing) | Private 宛ての SNAT、Stateful 制御、ルール評価 |
 | S12 | [VM extensions and features for Windows](https://learn.microsoft.com/azure/virtual-machines/extensions/features-windows)、[Troubleshoot Windows VM activation](https://learn.microsoft.com/troubleshoot/azure/virtual-machines/windows/troubleshoot-activation-problems) | HostGAPlugin、VM Agent のプラットフォーム通信、Windows KMS の TCP/1688 |
-| S13 | [Bastion Developer — NSG source restrictions](https://learn.microsoft.com/answers/questions/6061815/azure-bastion-developer-nsg-source-restrictions-rd)（コミュニティ回答） | `VirtualNetwork → VM:TCP/3389` の接続確認例。Developer 専用の最小送信元や固定 IP を保証しない。開催前の実機確認が必要 |
+| S13 | [Bastion Developer — NSG source restrictions](https://learn.microsoft.com/answers/questions/6061815/azure-bastion-developer-nsg-source-restrictions-rd)（コミュニティ回答） | `VirtualNetwork → VM:TCP/3389` の接続確認例。Developer 専用の最小送信元や固定 IP を保証しない。各段階で実機確認が必要 |
 
-**検証範囲:** 本書は上記の公式仕様・Portal 手順に基づく設計レビューと静的整合性確認を行ったガイドです。この成果物作成時に Azure 実環境でのデプロイ・疎通・所要時間の実測は実施していません。顧客開催前には、講師用ガイドのリハーサル項目を使用し、開催 Subscription・Region・組織 Policy・当日の Portal UI で end-to-end 確認を行ってください。
+**検証範囲:** 本書は上記の公式仕様・Portal 手順に基づく設計レビューと静的整合性確認を行ったガイドです。この成果物作成時に Azure 実環境でのデプロイ・疎通・所要時間の実測は実施していません。演習用リソースの事前作成は不要です。当日は各 Lab の Checkpoint と講師用ガイドの成立確認項目を使用し、開催 Subscription・Region・組織 Policy・当日の Portal UI で end-to-end 確認を行います。事前作成しないことと、実機での成功が保証されることは別です。
 
 **レビューで確認した成立条件:** Hub–Spoke の Peering、RFC1918 宛て Network Rule の既定 SNAT、両方向 `/16` の UDR、管理用 `/0`、Subnet の NSG、IIS の待受を組み合わせる設計です。Firewall への送出設定と実際の到達は別々に確認します。Connection troubleshoot は現行の agentless 対応を踏まえて診断方式を固定し、ログは対象 Firewall と各再テストの UTC 時刻で絞ります。これらの静的な確認を、Azure 実環境での合格証明とは扱いません。
 
-**Developer 構成の要確認事項:** 各 Spoke の管理接続は、UDR 設定前・設定後・障害中・復旧後に新規接続で確認します。Developer の VM 側の固定送信元は参照製品資料で確認できていないため、NSG の例を公式保証の最小権限設定とは扱いません。管理接続が成立しない状態では開催しません。
+**Developer 構成の要確認事項:** 各 Spoke の管理接続は、UDR 設定前・設定後・障害中・復旧後に新規接続で確認します。Developer の VM 側の固定送信元は参照製品資料で確認できていないため、NSG の例を公式保証の最小権限設定とは扱いません。管理接続が成立しない状態では次の Lab に進みません。
 
 ---
 

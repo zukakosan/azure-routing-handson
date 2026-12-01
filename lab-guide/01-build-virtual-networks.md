@@ -10,11 +10,11 @@ Hub と両 Spoke、Workload Subnet、VM を用意し、以後のすべての Lab
 
 ## Architecture / Current State
 
-開始時は未作成、または Hub 側だけが事前デプロイ済みです。終了時は 3 VNet が存在し、**まだ相互接続されていません**。
+開始時に本 Lab のリソースはありません。RG から当日作成します。終了時は 3 VNet が存在し、**まだ相互接続されていません**。Hub 作成後に Firewall のデプロイ要求だけを先行しますが、UDR はまだありません。
 
 ## Estimated Time
 
-35 分。Hub 側が事前デプロイ済みの標準進行です。Bastion Developer は各 Spoke で利用開始します。
+60 分。RG / Hub から作成し、Firewall のデプロイ要求を先行する操作を含みます。Bastion Developer は各 Spoke で利用開始します。Firewall の完了確認とルール設定は Lab 3 です。
 
 ## What you will learn
 
@@ -27,14 +27,12 @@ Hub と両 Spoke、Workload Subnet、VM を用意し、以後のすべての Lab
 **進め方**
 
 - `xx` は講師指定の受講者番号に置き換え、全 Lab で同じ専用 RG を使います。以降の「本 Lab」はこの RG を指します。
-- 事前作成済みのリソースは、作り直さず設定値を照合します。既存の設定が表と異なる場合は、共有環境を変更する前に講師へ確認してください。
+- 本 Lab のリソースはすべて当日作成します。開始時に同名の RG 等が見つかった場合は、他の環境を上書き・削除せず、講師と Subscription / 受講者番号を確認してください。
 - Portal の日本語 / 英語やタブ構成が異なっても、以下の設定項目と値を照合します。既定値のまま作成せず、特に VNet / Subnet / Public IP / NSG を確認してください。
 
 ### 1.1 Resource Group を作成する
 
-事前作成済みなら、対象 RG の Overview で Subscription / Region を確認し、作成はスキップします。
-
-**権限の確認:** この作成操作は、Subscription スコープの RG 作成権限を持つ講師、または許可済みの受講者が行います。既存の Lab RG に対する Contributor だけを持つ受講者は、RG を再作成せず既存のものを使用してください。作成を拒否されたら、講師に RG の準備と対象 RG への権限付与を依頼します。
+**権限の確認:** この作成操作は、Subscription スコープの RG 作成権限を持つ受講者が行います。RG スコープの Contributor だけでは新しい RG は作成できません。受講者に作成権限がない場合は、この手順を当日、講師・管理者が行い、作成した RG への必要権限を付与してから受講者が続けます。権限が反映されないまま次へ進まないでください。
 
 1. 上部検索 → `Resource groups / リソース グループ` → `Create`。
 2. Subscription = 割り当て先、Resource group = `rg-aznet-lab-xx`、Region = **東日本 / Japan East**。以後のリソースも東日本に統一します。
@@ -46,24 +44,31 @@ RG のタグは配下リソースに自動継承されません。組織指定�
 
 ### 1.2 Hub VNet と Firewall 専用 Subnet を作成する
 
-事前作成済みなら `vnet-hub` → Address space / Subnets を開き、以下の値と照合します。
-
 1. 検索 → `Virtual networks / 仮想ネットワーク` → Create。
 2. Basics で RG = 本 Lab、Name = `vnet-hub`、Region = 共通リージョン。
 3. Security 等のタブで、この画面から Firewall / Bastion を自動追加しません。個別の手順で作ります。
-4. IP addresses で既定の IPv4 address space を `10.0.0.0/16` に置き換えます。意図しない既定の address space を残さないでください。
-5. 既定 Subnet を編集するか、未使用なら削除して、次を追加します。
+4. IP addresses で IPv4 address space = `10.0.0.0/16` を確認します。既定値が同じなら変更不要です。異なる場合はこの値に合わせ、意図しない別の address space は残しません。
+5. 既定の **`default` Subnet は削除せず `10.0.0.0/24` で残し**、`Add a subnet / サブネットの追加` から **別の Subnet として** `AzureFirewallSubnet` を追加します。最終的に次の 2 行になるよう確認します。
 
 | Subnet purpose | Subnet name | Starting address / Size |
 |---|---|---|
-| Azure Firewall | `AzureFirewallSubnet` | `10.0.0.0` / `/26` |
+| Default | `default` | `10.0.0.0` / `/24` |
+| Azure Firewall | `AzureFirewallSubnet` | `10.0.1.0` / `/26` |
 
-6. CIDR を直接入力する UI なら `10.0.0.0/26`。保存・作成します。Bastion Developer 用の `AzureBastionSubnet` は作成しません。
-7. 作成後、AzureFirewallSubnet の NSG と Route table が `None / なし` であることを確認します。
+6. CIDR を直接入力する UI なら追加する Firewall Subnet は `10.0.1.0/26`。Add / Save で Subnet を確定し、Review + create → Create で VNet を作成します。Bastion Developer 用の `AzureBastionSubnet` は作成しません。
+7. 作成後、VNet → Subnets に上の 2 行があることと、両 Subnet の NSG / Route table が `None / なし` であることを確認します。`default` は本 Lab では未使用のままとし、VM を置きません。
 
-**入力時の注意:** VNet の `/16` と Subnet の `/26` は別の入力値です。既定の `default` Subnet が専用 Subnet の範囲と重複する場合は、その未使用 Subnet を先に編集・削除します。事前作成済み環境の使用中 Subnet は削除しないでください。
+**入力時の注意:** VNet の `/16` と各 Subnet の CIDR は別の入力値です。`10.0.0.0/24` と `10.0.1.0/26` は重複しません。Firewall Subnet を `10.0.0.0/26` にすると `default` と重複するため、この値は使わないでください。Portal の既定範囲が表と異なる場合は、作成画面で表の範囲に合わせます。
 
 **理由:** Azure Firewall は専用名の Subnet を使用します。本 Lab は /26 とし、VM を配置しません。Bastion Developer は共有基盤を使用するため、専用 Subnet は不要です。[S4][S8]
+
+**ここで Firewall のデプロイ要求だけを先行します。**
+
+1. Hub のデプロイ成功を確認したら、別の Portal タブで [Lab 3.1](./03-deploy-azure-firewall.md#31-firewall-と-policy-をデプロイする) を開き、**手順 1～3**で `afw-hub` / `afwp-hub` / `pip-afw-hub` の作成要求を送信します。
+2. 通知または Deployment に要求が表示されたら、完了待ちはせず、この章の **1.3** に戻ります。検証エラーで要求できなかった場合は、そのエラーを先に解決します。
+3. 作成要求済みであることを記録します。同じ Firewall をもう一度作成しないでください。完了確認・IP 記録は Lab 3.1 の手順 4 以降で行います。
+
+**理由:** Firewall はこの時点で存在する Hub / AzureFirewallSubnet だけでデプロイを始められます。待ち時間に独立した Spoke / NSG / VM の構築を進めても、後続の非推移性の確認には影響しません。ルール設定・UDR はまだ行いません。
 
 ### 1.3 Spoke VNet と Workload Subnet を作成する
 
@@ -81,7 +86,7 @@ RG のタグは配下リソースに自動継承されません。組織指定�
 | Private subnet / Default outbound access | Private を有効、暗黙の outbound は無効 | 同左 |
 | NAT Gateway / Service endpoints / Delegation | なし | なし |
 
-各 VNet の Review + create で、アドレス空間と Subnet の両方を確認して作成します。既定の `default` Subnet を残さず、`snet-workload` が表の `/24` になっていることを確認してください。作成後は各 VNet → Subnets で実際の保存値を確認します。
+各 VNet の Review + create で、アドレス空間と Subnet の両方を確認して作成します。**Spoke では**既定の `default` を編集して `snet-workload` に名前と範囲を変更し、Workload Subnet だけを残します。Hub の未使用 `default` を残す手順とは区別してください。`snet-workload` が表の `/24` になっていることを確認し、作成後は各 VNet → Subnets で実際の保存値を確認します。
 
 Private subnet の切り替えが作成画面にない場合は、VNet 作成後に **各 VNet → Subnets → snet-workload → Default outbound access = Disabled** を保存してから VM を作成します。既存 VM がある環境でこの設定を変更した場合は Stop / Deallocate が必要になるため、VM 作成前にそろえてください。[S9]
 
@@ -113,7 +118,7 @@ Private subnet の切り替えが作成画面にない場合は、VNet 作成後
 
 **理由:** 数字の小さい Priority が先に評価されます。4000 の明示的 Deny より前に、管理・検証・診断に必要な通信だけを許可します。PortProbe は Network Watcher の Port scanner が利用する Azure プラットフォーム送信元向けです。NSG が許可しても、経路や宛先アプリケーションは別途必要です。[S7]
 
-**Developer の RDP 許可について:** Priority 100 の `VirtualNetwork → 対象 VM:TCP/3389` は、Microsoft Q&A の接続確認例を参考にした **本 Lab 用の設定**です。Developer だけに限定した送信元ではなく、Peering や UDR によりタグの対象範囲も変わります。参照した製品ドキュメントでは Developer の VM 側の固定送信元 CIDR を確認できないため、`168.63.129.16` を RDP の保証された送信元と決め打ちしません。講師は Lab 4 の UDR 設定後も含めて新規接続を事前確認してください。接続できない場合はエラーを保存して講師に確認し、Source = Any / Internet に広げません。Bastion 専用の最小権限構成を保証する例ではありません。[S8][S13]
+**Developer の RDP 許可について:** Priority 100 の `VirtualNetwork → 対象 VM:TCP/3389` は、Microsoft Q&A の接続確認例を参考にした **本 Lab 用の設定**です。Developer だけに限定した送信元ではなく、Peering や UDR によりタグの対象範囲も変わります。参照した製品ドキュメントでは Developer の VM 側の固定送信元 CIDR を確認できないため、`168.63.129.16` を RDP の保証された送信元と決め打ちしません。当日は Lab 4 の UDR 設定後も含め、新規接続を確認してから先へ進みます。接続できない場合はエラーを保存して講師に確認し、Source = Any / Internet に広げません。Bastion 専用の最小権限構成を保証する例ではありません。[S8][S13]
 
 ### 1.5 テスト VM を 2 台作成する
 
@@ -174,7 +179,7 @@ Private subnet の切り替えが作成画面にない場合は、VNet 作成後
 
 ## Checkpoint
 
-- [ ] リージョンは東日本。3 VNet と 3 Subnet の CIDR が IP Plan と一致する。
+- [ ] リージョンは東日本。3 VNet と 4 Subnet（Hub の default / AzureFirewallSubnet、両 Spoke の Workload）の CIDR が IP Plan と一致する。
 - [ ] 両 Workload Subnet は Private / Default outbound access = Disabled。
 - [ ] VM は Running。NIC の割り当ては Static で、Private IP はそれぞれ `10.1.1.4` / `10.2.1.4`、Public IP はない。
 - [ ] NSG は正しい Workload Subnet に関連付けられ、NIC には未関連付け。

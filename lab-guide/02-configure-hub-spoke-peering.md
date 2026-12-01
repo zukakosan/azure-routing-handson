@@ -14,7 +14,7 @@ Hub と各 Spoke の Peering を構成し、Peering が推移的ではないこ�
 
 ## Estimated Time
 
-20 分。
+25 分。
 
 ## What you will learn
 
@@ -100,7 +100,7 @@ Test-NetConnection 10.2.1.4 -Port 80 -InformationLevel Detailed
 3. Portal 検索 → `Network Watcher`。対象 Subscription / Region が Enabled であることを確認し、`Next hop / 次ホップ` を開きます。無効または権限エラーなら講師に依頼します。Next hop の照会には Network Watcher Agent のインストールは不要です。
 4. Source VM = `vm-spoke1`、NIC = 記録した NIC、Source IP = `10.1.1.4`、Destination IP = `10.2.1.4` → Next hop を実行。
 5. UDR 等がない本構成では `10.0.0.0/8` の System Route により **Next hop = None** が期待値です。
-6. Destination を **`10.0.1.4`** に変更して再実行。Hub 宛ては `VirtualNetworkPeering` / Virtual network peering 相当の経路になります。この IP は Hub のアドレス範囲に対する**経路照会用**であり、その IP に VM や Bastion が実在することや TCP/80 で応答することを求めません。したがって、Lab 3 の Firewall 作成前でも確認できます。
+6. Destination を **`10.0.0.4`** に変更して再実行。Hub 宛ては `VirtualNetworkPeering` / Virtual network peering 相当の経路になります。この IP は未使用の Hub `default` Subnet 内にある**経路照会用**の値であり、VM 等が実在することや TCP/80 で応答することを求めません。Firewall の Private IP ではなく、先行デプロイの完了を待たずに確認できます。
 
 **確認する問い:** 「Hub と各 Spoke が Connected なのに、なぜ VM 1 から VM 2 に届かないのか」を自分の言葉で説明してください。
 

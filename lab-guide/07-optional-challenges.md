@@ -4,7 +4,7 @@
 
 # Optional Challenges
 
-本編の 180 分には含めません。**1 問ずつ**実施し、毎回 baseline に戻してから次へ進みます。作業前に変更箇所と元の値を記録します。
+本編の 240 分には含めません。**1 問ずつ**実施し、毎回 baseline に戻してから次へ進みます。作業前に変更箇所と元の値を記録します。
 
 ## Challenge 1: NSG Failure と Routing Failure を比較する
 

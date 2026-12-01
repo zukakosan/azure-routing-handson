@@ -5,30 +5,26 @@
 
 このリポジトリ自体は公開されているため、ここにある解答をアクセス制御で隠すことはできません。ブラインド演習では受講者向けファイルのみを配布し、Lab 6 の復旧まで解答を開かない運用を説明してください。機密の試験問題として利用することは想定しません。
 
-## 1. 実施方式と 3 時間枠
+## 1. 実施方式と当日構築の 4 時間枠
 
-標準時間は説明 5 + Lab 1～6 の 35 / 20 / 20 / 20 / 25 / 35 + Cleanup 10 + 予備 10 = **180 分**です。Optional Challenges は別枠です。
+標準時間は説明・開始確認 15 + Lab 1～6 の 60 / 25 / 30 / 25 / 25 / 35 + Cleanup 10 + 予備 15 = **240 分**です。Optional Challenges と休憩は別枠です。
 
-全員が Firewall を含め当日ゼロから作る場合、実測前の計画値として 210～240 分を確保してください。デプロイの完了時間は保証できません。3 時間枠では、受講者ごとに同一環境の Hub 側だけを事前準備します。全リソースは **東日本 / Japan East**、Bastion は **各 Spoke の Developer** に統一します。
+**事前作成は行いません。** RG / Hub / Firewall / ログ基盤も含め、受講者の演習用リソースはすべて当日作成します。全リソースは **東日本 / Japan East**、Bastion は **各 Spoke の Developer** に統一します。4 時間は実測前の計画値であり、Azure 側の待ち時間や権限・quota の是正で超過する場合があります。内容を削って 3 時間以内と約束しません。
 
-### 講師が事前に準備するもの
+### 当日の開始確認と講師・管理者の担当
 
-| 対象 | 事前準備する値・状態 |
+| 対象 | 当日に確認・対応する内容 |
 |---|---|
-| Subscription / RBAC | 専用 RG への Contributor 相当、workspace のログ参照権限、Region の Network Watcher 有効化権限を確認 |
-| RG の新規作成 | 既存 RG スコープの Contributor では新規 RG は作成不可。講師が事前作成するか、ゼロからの進行に限り必要な Subscription スコープの RG 作成権限を管理者が用意 |
-| Provider / Policy / quota | Microsoft.Network / Compute / OperationalInsights / Insights の登録、必須タグ、Public IP 制約、VM 拡張制約、vCPU / Public IP 枠 |
-| 専用 RG | `rg-aznet-lab-xx`。受講者と 1:1 に対応 |
-| Hub VNet | `vnet-hub` / `10.0.0.0/16` |
-| Hub Subnet | `AzureFirewallSubnet` / `10.0.0.0/26`。NSG / UDR なし。AzureBastionSubnet は作成しない |
-| Firewall | `afw-hub` / Standard / VNet 配置。Management NIC・Forced tunneling・NAT Gateway 統合は無効 |
-| Firewall Policy | `afwp-hub` / Standard / 親 Policy なし / **学習用 Rule は未作成** |
-| Firewall Public IP | `pip-afw-hub` / Standard / Static / IPv4 |
-| Bastion の事前確認 | 東日本で Developer を利用できること。各 Spoke で当日利用開始し、Hub 配置・専用 Subnet・Bastion 用 Public IP は使わない |
-| ログ基盤 | `law-aznet-lab-xx` と Firewall の `diag-afw-to-law`。`AZFWNetworkRule` の構造化カテゴリ、Resource specific |
-| Network Watcher | 開催 Subscription / Region で Enabled。共有リソースの所有者を把握 |
+| Subscription / RBAC | 利用可能な Subscription とアカウント、当日作成する専用 RG の変更権限、ログ参照権限を確認。不足に対応できる管理者を明確化 |
+| RG の新規作成 | Lab 1.1 で作成。受講者に RG 作成権限がなければ講師・管理者が当日作成し、その RG の必要権限を付与 |
+| Provider / Policy / quota | Microsoft.Network / Compute / OperationalInsights / Insights の登録、必須タグ、Public IP 制約、VM 拡張制約、計 4 vCPU と Firewall 用 Public IP 1 個の残り枠を確認 |
+| リージョン / SKU | 東日本の Firewall Standard / Bastion Developer / Windows 対応 VM の利用可否を確認。利用不可なら進行を止め、無断で別リージョン・有料 SKU に変更しない |
+| Network Watcher | VNet 作成に伴う自動作成・有効化を確認。無効なら管理者が当日有効化し、必要な診断権限を付与。既存の共用インスタンスを無断で変更・削除しない |
+| 費用・終了責任 | 当日の利用時間と人数で見積もり、削除責任者・期限を確認 |
 
-作成の具体的な Portal 入力値は受講者ガイドの 1.1、1.2、3.1、3.4 を使用します。Developer の利用開始は 1.6 です。別のサンプル環境を作るのではありません。当日も同じ RG / Hub を使います。Public IP の枠は Firewall 用 1 個を確保します。
+RG 作成や Provider 登録等の必要権限は、事前デプロイを省いても必要です。権限反映・quota 引き上げ・組織 Policy の調整は 15 分の開始確認枠で必ず完了するとは限りません。不足した状態で受講者を後続 Lab へ進めません。
+
+作成の Portal 入力値はすべて受講者ガイドにあります。Lab 1.2 の Hub 作成成功後、別タブで **Lab 3.1 の手順 1～3 だけ**を実行し、Firewall / 空の Policy / Public IP の作成要求を先行します。要求受け付け後は Lab 1.3 に戻り、Spoke / NSG / VM の構築と待ち時間を重ねます。Lab 3 で手順 4 から再開し、同じ Firewall を二重作成しません。
 
 ### Network Watcher が専用 RG の外にある場合の診断権限
 
@@ -36,7 +32,7 @@
 
 共用 Network Watcher では、そのリソースをスコープにした必要最小限のカスタムロール等を管理者が設定します。専用の演習 Subscription で組織方針が許せば対象リソースへの組み込み Network Contributor も候補ですが、共用リソースの変更・削除まで許可しないよう注意します。Subscription 全体の Contributor を便宜的に付けません。
 
-本 Lab で参照する主な Network Watcher 側のアクションは以下です。実際の Portal 呼び出しと権限エラーをリハーサルで確認し、[公式 RBAC 一覧](https://learn.microsoft.com/azure/network-watcher/rbac-permissions) の各機能の必要権限をそろえます。
+本 Lab で参照する主な Network Watcher 側のアクションは以下です。当日の診断時に実際の Portal 呼び出しと権限エラーを確認し、[公式 RBAC 一覧](https://learn.microsoft.com/azure/network-watcher/rbac-permissions) の各機能の必要権限をそろえます。
 
 | 機能 | 主なアクション（先頭は `Microsoft.Network/networkWatchers/`） |
 |---|---|
@@ -50,32 +46,35 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 
 ### 当日、受講者が作成・構成するもの
 
+- 専用 RG、Hub VNet（未使用の `default` / `10.0.0.0/24` を残し、`AzureFirewallSubnet` / `10.0.1.0/26` を追加）
+- Hub 作成直後の Firewall / 空の Policy / Public IP のデプロイ要求と、Lab 3 での完了確認
 - 両 Spoke VNet と Workload Subnet
 - 両 NSG と Subnet 関連付け、VM / NIC / Disk、Static Private IP
 - 2 組 4 方向の Peering、Forwarded traffic
 - 各 Spoke の Bastion Developer の利用開始、順番に VM 接続、IIS 初期設定と localhost 確認
 - 双方向の Network Rule、管理用 AzureCloud:443、Windows KMS 用 AzureCloud:1688 Rule
+- Log Analytics workspace、Firewall の構造化 Network Rule ログの診断設定
 - 2 Route Table、相手 Spoke `/16` と管理用 `/0`、Subnet 関連付け
 - Connection troubleshoot の診断方式の確認。Network Watcher Agent は使用する診断が要求する場合だけ導入
 - 正常系 baseline、原因調査、修正、再テスト、Cleanup
 
-受講者の操作を講師が先回りして完了しないでください。事前作成済みの Hub リソースについても、作成画面と設計値の対応を確認させます。
+受講者の操作を講師が先回りして完了しないでください。講師・管理者による操作は、権限不足時の当日の作成・権限対応など必要なものに限定します。全員が作成値とデプロイ結果を確認します。
 
-## 2. 開催前の end-to-end リハーサル（必須）
+## 2. 当日の成立確認とドライラン項目
 
 本ガイドの作成時点では実 Azure デプロイ・所要時間の実測を行っていません。公式資料と静的整合性確認だけで、開催環境での成功を保証しないでください。
 
-開催用と同じ制約の、**他業務に影響しない専用のリハーサル RG** で実施します。参加者用環境へ、検証用の Spoke / UDR / Rule を不用意に残さないでください。
+以下は当日の各 Lab で順に確認します。事前の別環境は必要ありません。各 Checkpoint と正常時 baseline を満たしてから障害演習へ進みます。任意にドライランする場合も同じ手順を使い、そのリソースを当日の事前作成済み環境として流用する前提にはしません。
 
 - [ ] 東日本で Developer、Firewall Standard、VM サイズの利用可否・割当枠と、Windows Server 2022 の GUI ありイメージを確認。
 - [ ] VNet / VM 作成の Private subnet の UI と既定値を確認。
 - [ ] VM Public IP なしで、各 Spoke の Developer から同じ VNet の VM に順番に接続できる。専用 Subnet / Bastion 用 Public IP はない。
-- [ ] Developer の RDP 許可は受講者ガイド 1.4 の Lab 用設定で確認。`VirtualNetwork` は Bastion 専用の送信元タグではなく、Peering / UDR で範囲が変わることを説明。固定送信元 IP を推測せず、接続できなければ開催前に解決する。
+- [ ] Developer の RDP 許可は受講者ガイド 1.4 の Lab 用設定で確認。`VirtualNetwork` は Bastion 専用の送信元タグではなく、Peering / UDR で範囲が変わることを説明。固定送信元 IP を推測せず、接続できなければ次の Lab に進む前に解決する。
 - [ ] NSG は Workload Subnet のみに関連付け、NIC の NSG はなし。
-- [ ] IIS が組織指定イメージでインストールできる。追加ソースや再起動が必要なら開催前に対応を設計。
+- [ ] IIS が組織指定イメージでインストールできる。追加ソースや再起動が必要なら、Lab 2 で対応して localhost 成功を確認。
 - [ ] 両 VM の TCP/80 Listen と localhost HTTP を確認。
 - [ ] UDR 前は Spoke 間が失敗し、Next hop は None、Hub 宛ては Peering。
-- [ ] Lab 2 の Hub 宛て Next hop は経路照会用 `10.0.1.4` で確認でき、まだ作成していない Firewall の Private IP に依存しない。
+- [ ] Lab 2 の Hub 宛て Next hop は未使用 default 内の経路照会用 `10.0.0.4` で確認でき、先行デプロイした Firewall の完了や Private IP に依存しない。
 - [ ] Firewall Policy / Private ranges は既定、Private 宛て Network Rule 通信の送信元が元の VM IP であることをログで確認。
 - [ ] `/16` と `/0` を両 Spoke に関連付けると、両方向の新規 TCP/80・HTTP が成功。
 - [ ] UDR 設定後も Developer の既存接続を切断して両 VM への新規接続に成功。障害中・復旧後も再接続を確認し、接続が残っているだけで成功としない。
@@ -90,10 +89,10 @@ VM / NIC の参照、VM 拡張機能の参照・作成、NIC の実効ルート�
 - [ ] Firewall Resource ID と再テスト開始 UTC を記録し、障害前・復旧前の古い Allow を今回の証拠と混同しない。
 - [ ] 後述の障害で確実に新規通信が失敗し、修復後は両方向が復旧。
 - [ ] 管理経路の Bastion は障害中も使える。復旧は Portal の制御プレーンから実施可能。
-- [ ] 実測時間を記録し、説明や VM 作成に時間がかかる場合は開始前の接続確認枠を別途確保。
-- [ ] 人数分の費用、事前起動時間、終了後の削除責任者と期限を確認。
+- [ ] 実測時間を記録。遅延は予備時間を使って調整し、正常系確認や復旧確認を省略して帳尻を合わせない。
+- [ ] 人数分の費用、当日の起動時間、終了後の削除責任者と期限を確認。
 
-診断ログは初回反映に最大 30 分程度かかることがあります。診断設定は事前に作成し、開催時にログパイプラインも確認します。空の Policy では Spoke 間の Allow ログはまだ出ません。必要なログ配送の検証はリハーサルで実施し、参加者環境に広い検証ルールを残さないでください。
+診断ログは初回反映に最大 30 分程度かかることがあります。workspace と診断設定は当日の Lab 3.4 で作成し、Lab 4 の作業と初期化待ちを重ねます。Spoke 間通信を流す前に診断設定を有効化し、Lab 5 で実通信のログを確認します。遅延時は未確認・理由・再確認時刻を記録し、予備時間でも再確認します。ログ配送のために広い一時許可ルールを残しません。
 
 ## 3. 進行上の留意点
 
@@ -120,7 +119,7 @@ Destination Prefix `10.2.0.0/16` は変えません。Spoke 2 の Route、管理
 1. Next hop = None は意図的に破棄する経路であり、未使用の「誤った IP」の存在確認やサービスの IP 割当状況に依存しません。
 2. より具体的な `/16` が選ばれるため、正常な `/0 → Firewall` が残っていても対象フローは失敗し、Longest Prefix Match を体験できます。
 3. 既存 Route 1 個の変更であり、元の Virtual appliance / 実測 Private IP に戻すだけで復旧できます。
-4. 管理用 `/0` や NSG は変更せず、Spoke 間の `/16` だけを変更します。Developer の接続先は各 Spoke 内の VM です。管理接続と診断基盤もリハーサルで確認し、Hub Bastion の Peering 経路で管理しているとは説明しません。
+4. 管理用 `/0` や NSG は変更せず、Spoke 間の `/16` だけを変更します。Developer の接続先は各 Spoke 内の VM です。管理接続と診断基盤も障害投入前後に確認し、Hub Bastion の Peering 経路で管理しているとは説明しません。
 5. Next hop / Effective Routes に具体的な差が現れ、NSG が Allow のままであることとの比較が明確です。
 
 ### 他の候補を本編にしない理由

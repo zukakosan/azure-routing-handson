@@ -10,11 +10,11 @@ Hub に Azure Firewall / Firewall Policy を用意し、両 Spoke から開始�
 
 ## Architecture / Current State
 
-Peering は完成していますが、Spoke 間通信はまだ未到達です。本章で Policy を設定しても、Lab 4 の UDR までは通信は成立しません。
+Peering は完成していますが、Spoke 間通信はまだ未到達です。Firewall / 空の Policy / Public IP は、当日の Lab 1 でデプロイ要求を先行しています。本章で完了を確認して Policy を設定しても、Lab 4 の UDR までは通信は成立しません。
 
 ## Estimated Time
 
-20 分。Firewall 本体・ログ基盤が事前デプロイ済みの場合。未作成の場合、デプロイ待ちは別途必要です。
+30 分。Lab 1 で先行した当日のデプロイの完了確認、ルール設定、ログ基盤の新規作成を行います。Firewall の待ち時間は Lab 1～2 の操作と重ねますが、この時点で未完了なら残りの待ち時間が加わります。
 
 ## What you will learn
 
@@ -26,9 +26,9 @@ Peering は完成していますが、Spoke 間通信はまだ未到達です。
 
 ### 3.1 Firewall と Policy をデプロイする
 
-事前デプロイ済みなら、Firewall の Overview / Configuration と Policy の Overview を開いて下表を照合し、**作成は行わず 3.2 へ**進みます。
+**当日の先行操作:** Lab 1.2 の直後に、以下の **手順 1～3**で作成要求を送信し、Lab 1.3 に戻ります。Lab 2 終了後にこの章へ戻ったら、**手順 4 から再開**します。事前作成した環境を使うのではなく、同じ当日作成の Firewall を引き続き使います。
 
-事前デプロイ済みの場合も、Private IP / Public IP / Policy 名に加え、Firewall の Properties または JSON View 等から **Resource ID `<FW_RESOURCE_ID>`** を記録します。未作成の場合は作成完了後に同じ情報を記録してください。Resource ID はログを自分の Firewall に限定するために使います。
+すでに要求済みなら Create を繰り返さず、Portal の通知 / Deployments から該当の進行状況を開きます。先行操作を行っていなかった場合は手順 1 から作成しますが、その場合は本章でデプロイ待ちが発生します。
 
 1. 上部検索 → `Firewalls / ファイアウォール` → Create。
 2. 以下を入力します。
@@ -41,7 +41,7 @@ Peering は完成していますが、Spoke 間通信はまだ未到達です。
 | Firewall management | Use a Firewall Policy to manage this firewall |
 | Firewall policy | Add new → `afwp-hub`、同じ Region / Standard、親 Policy なし |
 | Virtual network | Use existing → `vnet-hub` |
-| Subnet | `AzureFirewallSubnet`（専用 Subnet が認識されること） |
+| Subnet | `AzureFirewallSubnet` / `10.0.1.0/26`（専用 Subnet が認識されること。`default` は使わない） |
 | Public IP address | Add new → `pip-afw-hub`、Standard / Static / IPv4 |
 | Enable Firewall Management NIC / Forced tunneling | **無効** |
 | NAT Gateway の統合 | 無効 |
@@ -49,7 +49,7 @@ Peering は完成していますが、Spoke 間通信はまだ未到達です。
 
 3. Management NIC を使わない構成であることを確認し、Review + create → Create。
 4. Deployment が Succeeded になるまで待ちます。Firewall のデプロイは十数分以上になる場合もあり、固定の所要時間は保証されません。
-5. Firewall → Overview で **Private IP**、Public IP、Policy 名を記録します。
+5. Firewall → Overview で **Private IP**、Public IP、Policy 名を記録します。Properties または JSON View 等から **Resource ID `<FW_RESOURCE_ID>`** も記録します。ログを自分の Firewall に限定するために使います。
 6. 本書の `<FW_PRIVATE_IP>` を、その実測値として扱ってください。
 
 **理由:** Microsoft Learn の Portal Tutorial の「既存 VNet・専用 Subnet・Standard・Policy 管理・Public IP」という構成を利用します。ただし Tutorial の単一 VNet を Hub-Spoke に変更し、外部 DNS の指定や DNAT によるサーバー公開は行いません。[S4]
@@ -98,7 +98,7 @@ Network Watcher Agent を使用する診断では `169.254.169.254:80` と `168.
 
 ### 3.4 Firewall のログを有効にする
 
-事前設定済みなら送信先・カテゴリ・Resource specific を確認します。
+workspace と診断設定も当日ここで新規作成します。
 
 1. 検索 → `Log Analytics workspaces` → Create。
 2. RG = 本 Lab、Name = `law-aznet-lab-xx`、Region = 共通リージョン → 作成。料金プランは標準の従量課金を使います。

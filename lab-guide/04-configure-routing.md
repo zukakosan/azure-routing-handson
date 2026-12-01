@@ -14,7 +14,7 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 
 ## Estimated Time
 
-20 分。
+25 分。
 
 ## What you will learn
 
@@ -92,21 +92,21 @@ Peering と Firewall のルールは完成しています。終了時は各 Work
 
 1. Portal 検索 → `Network Watcher` → Overview。対象 Subscription / Region が Enabled であることを確認します。
 2. 無効の場合は講師に依頼します。通常は VNet 作成時に有効になりますが、自動化を無効にした Subscription 等では別途有効化が必要です。
-3. 現行の **Connection troubleshoot は agentless の診断に対応しており、Network Watcher Agent は一律必須ではありません**。講師が開催前に使用できる診断方式・項目を確認します。Agent なしで実行できる場合、追加インストールはせず Lab 5 へ進みます。[S7]
+3. 現行の **Connection troubleshoot は agentless の診断に対応しており、Network Watcher Agent は一律必須ではありません**。この時点で使用できる診断方式・項目を講師と確認します。Agent なしで実行できる場合、追加インストールはせず Lab 5 へ進みます。[S7]
 4. 使用する診断が Agent の導入を明示的に要求する場合だけ、各 VM → `Extensions + applications / 拡張機能とアプリケーション` を開きます。
 5. Windows 用の `AzureNetworkWatcherExtension` または Network Watcher Agent が Succeeded なら追加不要。なければ Add → `Network Watcher Agent` → Windows 用 → Next / Create。完了を待ちます。
 6. 両 VM の VM Agent が Ready であることを確認。Network Watcher Agent を使用する方式では、その拡張機能の Succeeded も確認します。使用した方式と実行可能な診断項目を baseline に記録し、Lab 6 でもそろえます。
 
 > Agent の導入や診断で失敗する場合は、エラーを保存し、RBAC、VM Agent の状態、使用する診断方式、3.3 の管理許可、4.3 の明示的 outbound、公式の通信要件を確認します。プラットフォームが Agent を要求していないのに、Agent 未導入だけを失敗原因にしません。「診断が実行できない」を「相手 VM に到達できない」と同一視しないでください。[S7][S9][S12]
 
-Windows のライセンス認証が Lab 4 前に未完了でも、Spoke 間の経路障害と混同しません。ここまでの設定後は KMS 用 TCP/1688 の外向き経路・許可があるため、講師はリハーサルで OS の認証も確認します。認証や Windows Update の問題を、検証対象である Private IP 間 TCP/80 の失敗と分けて扱います。
+Windows のライセンス認証が Lab 4 前に未完了でも、Spoke 間の経路障害と混同しません。ここまでの設定後は KMS 用 TCP/1688 の外向き経路・許可があるため、当日の確認項目として OS の認証も講師と確認します。認証や Windows Update の問題を、検証対象である Private IP 間 TCP/80 の失敗と分けて扱います。
 
 ### 4.6 経路の選択を予想する
 
 | VM 1 からの宛先例 | 最も具体的な関連ルート | 予想 |
 |---|---|---|
 | `10.2.1.4` | User `10.2.0.0/16` | Firewall の Private IP |
-| Hub 範囲内の `10.0.1.4`（経路照会用） | System `10.0.0.0/16` | Hub への Peering。この IP に実在する機器は不要 |
+| Hub default 内の `10.0.0.4`（経路照会用） | System `10.0.0.0/16` | Hub への Peering。この IP に実在する機器は不要 |
 | 一般の Public IP | User `0.0.0.0/0` | Firewall。接続可否は別途 Rule 次第 |
 
 **選択順序:** 本 Lab の通常の IPv4 経路では、まず宛先に一致するうち最長の Prefix を選び、同じ Prefix の競合では UDR → BGP → System の順です。`/16` は `/0` より具体的です。「UDR なら常にどの System Route よりも優先」とは覚えないでください。Service endpoint 等には別の優先規則がありますが、本 Lab では使いません。[S5]
@@ -133,7 +133,7 @@ TCP には応答が必要です。Firewall が Stateful でも、不適切な復
 
 ## Optional Challenge
 
-追加変更なし。「`0.0.0.0/0` の UDR があっても Hub の `10.0.1.4` 宛てが直接 Peering を通る理由」を Prefix の長さで説明してください。この IP は経路照会用で、Bastion の IP ではありません。
+追加変更なし。「`0.0.0.0/0` の UDR があっても Hub の `10.0.0.4` 宛てが直接 Peering を通る理由」を Prefix の長さで説明してください。この IP は経路照会用で、Firewall や Bastion の IP ではありません。
 
 ---
 
