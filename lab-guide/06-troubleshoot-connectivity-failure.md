@@ -68,6 +68,8 @@
      - 入力欄に表示済みの `/home/<ユーザー名>/` を残し、その後ろにファイル名を貼り付けてダウンロードします。**フルパスを追記しないでください。** 初期値が異なる場合は、入力欄全体を `Backup:` のフルパスに置き換えます。
      - PC に JSON ファイルが保存されたことを確認し、復旧まで保持します。
 
+     ![Cloud Shell のファイルダウンロード画面でバックアップ JSON のパスを指定する](files/image-33.png)
+
 バックアップの保存後、6.2 に進みます。
 
 <details>
@@ -108,7 +110,15 @@ curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.2.0.4
 if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
 ```
 
-2. VM 2 から VM 1 も、[5.1 のコマンド](./05-validate-connectivity-and-routing.md#51-両方向の実通信を確認する) で試します。実行前に上と同じ時刻出力を行い、どちらの方向が成功・失敗したか記録します。
+2. VM 2 の PowerShell で次のコマンドを実行し、UTC 開始時刻と結果をメモします。VM 1 の IP が異なる場合は実際の値に置き換え、両方向の成功・失敗を比較します。
+
+```powershell
+[DateTime]::UtcNow.ToString('o')
+Test-NetConnection "10.1.0.4" -Port 80 -InformationLevel Detailed
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.1.0.4/"
+if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
+```
+
 3. 両 VM が実行中で、プライベート IP が変わっていないことを Azure portal で確認します。Bastion で接続でき、両 VM の `http://127.0.0.1/` が応答することも確認します。
 
 > **Bastion が使えても、VM 間の通信が正常とは限らない**
