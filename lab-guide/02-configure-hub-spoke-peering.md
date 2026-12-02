@@ -91,7 +91,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 
 **表示名の注意:** Windows のコンピューター名は最大 15 文字です。長いリソース名では末尾の識別子（`xxx`）が省略される場合があります。表示がリソース名と異なる場合は、その VM の PowerShell で `$env:COMPUTERNAME` を実行して照合します。本書の命名（`vm-spoke1-xxx`、識別子は 1～5 文字）なら 15 文字以内です。[公式仕様](https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/faq#are-there-any-computer-name-requirements)
 
-**理由:** 相手に待受がない状態では、正しいネットワークでも TCP 接続に失敗します。両 VM の localhost 成功を先に確認し、以後の失敗を単なる「サーバー未準備」と混同しないようにします。
+> **まず VM 自身の HTTP サービスを確認する**
+>
+> 経路が正しくても、接続先の IIS が動いていなければ通信は成功しません。両 VM で `http://127.0.0.1/` の応答を確認してから、VM 間の通信を調べます。
 
 ![PowerShell で IIS サービスの起動、TCP 80 の待ち受け、localhost の HTTP 応答を確認](files/image-11.png)
 
