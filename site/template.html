@@ -6,10 +6,68 @@
   <title>{{TITLE}} | Azure ネットワーク ハンズオン</title>
   <script>
     (() => {
-      const param = new URLSearchParams(window.location.search).get("scoutTheme");
-      const theme = param === "light" || param === "dark"
-        ? param : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
+      const key = "aznet-theme:v1:" + new URL("{{HOME}}", window.location.href).pathname.replace(/index\.html$/, "");
+      let storageFailed = false;
+
+      function reportStorageError(error) {
+        storageFailed = true;
+        console.error("Could not access lab theme storage.", error);
+      }
+
+      function readTheme() {
+        const param = new URLSearchParams(window.location.search).get("scoutTheme");
+        if (param === "light" || param === "dark") return param;
+        try {
+          const saved = window.localStorage.getItem(key);
+          if (saved !== null && saved !== "light" && saved !== "dark") {
+            throw new Error("Invalid saved theme.");
+          }
+          storageFailed = false;
+          if (saved !== null) return saved;
+        } catch (error) {
+          reportStorageError(error);
+        }
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+
+      document.documentElement.setAttribute("data-theme", readTheme());
+      document.addEventListener("DOMContentLoaded", () => {
+        const toggle = document.getElementById("theme-toggle");
+        const notice = document.getElementById("theme-error");
+
+        function render() {
+          const label = document.documentElement.getAttribute("data-theme") === "dark"
+            ? "ライトモードに切り替える" : "ダークモードに切り替える";
+          toggle.setAttribute("aria-label", label);
+          toggle.setAttribute("title", label);
+          notice.hidden = !storageFailed;
+        }
+
+        toggle.hidden = false;
+        render();
+        toggle.addEventListener("click", () => {
+          const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          try {
+            window.localStorage.setItem(key, theme);
+            storageFailed = false;
+          } catch (error) {
+            reportStorageError(error);
+          }
+          render();
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("scoutTheme")) {
+            url.searchParams.set("scoutTheme", theme);
+            window.history.replaceState(window.history.state, "", url.href);
+          }
+        });
+        window.addEventListener("pageshow", (event) => {
+          if (event.persisted) {
+            document.documentElement.setAttribute("data-theme", readTheme());
+            render();
+          }
+        });
+      });
     })();
   </script>
   <style>{{STYLE}}</style>
@@ -21,7 +79,12 @@
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <a class="site-title" href="{{HOME}}">Azure ネットワークの構築とトラブルシューティング<span>ハブ＆スポーク構成で学ぶハンズオン</span></a>
+    <button id="theme-toggle" type="button" aria-label="ダークモードに切り替える" title="ダークモードに切り替える" hidden>
+      <svg class="theme-icon-moon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></svg>
+      <svg class="theme-icon-sun" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
   </header>
+  <p id="theme-error" role="alert" hidden>表示モードの設定を保存・復元できません。このページでは切り替えられますが、ページ移動や再読み込みで選択が戻る場合があります。ブラウザーのストレージ設定を確認してください。</p>
   <div class="layout">
     <aside class="sidebar" id="part-menu">
       <a class="brand" href="{{HOME}}">Azure ネットワーク<span>構築とトラブルシューティング</span></a>

@@ -55,6 +55,94 @@ test("callouts distinguish warnings, workflow and notes without changing task ID
   assert.match(page.html, /<code class="language-text">&gt; \[!WARNING\]/);
 });
 
+function createThemeHarness({ href = "https://lab.invalid/course/index.html", home = "index.html", dark = false, saved = null, storage = new Map(), failRead = false, failWrite = false } = {}) {
+  const key = "aznet-theme:v1:" + new URL(home, href).pathname.replace(/index\.html$/, "");
+  if (saved !== null) storage.set(key, saved);
+  const attributes = new Map();
+  const handlers = new Map();
+  const events = new Map();
+  const errors = [];
+  const toggle = { hidden: true, setAttribute: (name, value) => attributes.set(name, value), addEventListener: (name, handler) => handlers.set(name, handler) };
+  const notice = { hidden: true };
+  const root = new Map();
+  const location = new URL(href);
+  let ready;
+  const script = readFileSync("site/template.html", "utf8").match(/<script>([\s\S]*?)<\/script>/)[1].replaceAll("{{HOME}}", home);
+  runInNewContext(script, {
+    URL, URLSearchParams,
+    console: { error: (...args) => errors.push(args) },
+    document: {
+      documentElement: { setAttribute: (name, value) => root.set(name, value), getAttribute: (name) => root.get(name) },
+      getElementById: (id) => id === "theme-toggle" ? toggle : notice,
+      addEventListener: (_, handler) => { ready = handler; },
+    },
+    window: {
+      location,
+      matchMedia: () => ({ matches: dark }),
+      addEventListener: (name, handler) => events.set(name, handler),
+      history: { replaceState: (_, __, href) => { location.href = href; } },
+      localStorage: {
+        getItem(name) { if (failRead) throw new Error("Storage blocked"); return storage.get(name) ?? null; },
+        setItem(name, value) { if (failWrite) throw new Error("Storage full"); storage.set(name, value); },
+      },
+    },
+  });
+  ready();
+  return { attributes, handlers, events, errors, toggle, notice, root, location, storage, key };
+}
+
+test("theme initializes from a valid URL override, saved choice or OS and reports unreadable preferences", () => {
+  for (const [options, expected, failed] of [
+    [{}, "light", false],
+    [{ dark: true }, "dark", false],
+    [{ dark: true, saved: "light" }, "light", false],
+    [{ saved: "dark" }, "dark", false],
+    [{ href: "https://lab.invalid/course/index.html?scoutTheme=light", saved: "dark" }, "light", false],
+    [{ href: "https://lab.invalid/course/index.html?scoutTheme=invalid", saved: "dark" }, "dark", false],
+    [{ dark: true, saved: "invalid" }, "dark", true],
+    [{ failRead: true }, "light", true],
+  ]) {
+    const ui = createThemeHarness(options);
+    assert.equal(ui.root.get("data-theme"), expected);
+    assert.equal(ui.toggle.hidden, false);
+    assert.equal(ui.attributes.get("aria-label"), expected === "dark" ? "ライトモードに切り替える" : "ダークモードに切り替える");
+    assert.equal(ui.notice.hidden, !failed);
+    assert.equal(ui.errors.length, failed ? 1 : 0);
+  }
+});
+
+test("theme toggle persists across chapters, reloads and cached back navigation without a conflicting URL override", () => {
+  const home = createThemeHarness();
+  home.handlers.get("click")();
+  assert.equal(home.root.get("data-theme"), "dark");
+  assert.equal(home.attributes.get("aria-label"), "ライトモードに切り替える");
+  const chapter = createThemeHarness({ href: "https://lab.invalid/course/lab-guide/01-build-virtual-networks.html", home: "../index.html", storage: home.storage });
+  assert.equal(chapter.root.get("data-theme"), "dark");
+  chapter.handlers.get("click")();
+  home.events.get("pageshow")({ persisted: true });
+  assert.equal(home.root.get("data-theme"), "light");
+  assert.equal(home.attributes.get("aria-label"), "ダークモードに切り替える");
+  assert.equal(createThemeHarness({ storage: home.storage, dark: true }).root.get("data-theme"), "light");
+
+  const overridden = createThemeHarness({ href: "https://lab.invalid/course/index.html?scoutTheme=dark&keep=1#notes" });
+  overridden.handlers.get("click")();
+  assert.equal(overridden.storage.get(overridden.key), "light");
+  assert.equal(overridden.location.searchParams.get("scoutTheme"), "light");
+  assert.equal(overridden.location.searchParams.get("keep"), "1");
+  assert.equal(overridden.location.hash, "#notes");
+  assert.equal(createThemeHarness({ href: overridden.location.href, storage: overridden.storage }).root.get("data-theme"), "light");
+});
+
+test("theme remains switchable when saving is blocked and shows an explicit warning", () => {
+  const ui = createThemeHarness({ failWrite: true });
+  ui.handlers.get("click")();
+  assert.equal(ui.root.get("data-theme"), "dark");
+  assert.equal(ui.attributes.get("aria-label"), "ライトモードに切り替える");
+  assert.equal(ui.storage.has(ui.key), false);
+  assert.equal(ui.notice.hidden, false);
+  assert.equal(ui.errors.length, 1);
+});
+
 function createUiHarness(narrow, images = []) {
   function element() {
     const classes = new Set();
