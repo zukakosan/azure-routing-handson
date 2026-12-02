@@ -314,12 +314,19 @@ test("participant site preserves local links, Unicode anchors and hints without 
   const output = mkdtempSync(join(tmpdir(), "aznet-pages-test-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const pages = buildSite(output);
-  assert.equal(pages.length, 9);
+  assert.equal(pages.length, 10);
   const home = pages.find((page) => page.output === "index.html");
-  assert.equal(home.source, "lab-guide/00-overview.md");
+  assert.equal(home.source, "site/home.md");
   assert.equal(home.tasks.length, 0);
-  assert.match(home.html, /<h1[^>]*>0\. 全体設計と準備<\/h1>/);
-  assert.match(home.html, /href="lab-guide\/01-build-virtual-networks\.html"/);
+  assert.match(home.html, /class="home-start">[\s\S]*href="lab-guide\/00-overview\.html">ハンズオンを始める/);
+  assert.ok(!/<img\b|<table\b/.test(home.html), "Home must stay an entry page without duplicating diagrams or configuration tables");
+  const overview = pages.find((page) => page.source === "lab-guide/00-overview.md");
+  assert.equal(overview.output, "lab-guide/00-overview.html");
+  assert.match(overview.html, /<h1[^>]*>0\. 全体設計と準備<\/h1>/);
+  assert.match(overview.html, /data:image\/svg\+xml;base64/);
+  for (const part of pages.filter((page) => page !== home)) {
+    assert.ok(home.html.includes(`href="${part.output}"`), `Home must link directly to ${part.source}`);
+  }
   assert.ok(!pages.some((page) => page.source === "Azure-Networking-Lab-Guide.md"));
   assert.ok(!readdirSync(output).includes("Azure-Networking-Instructor-Guide.html"));
   const allIds = pages.flatMap((page) => page.tasks.map((task) => task.id));
@@ -333,12 +340,13 @@ test("participant site preserves local links, Unicode anchors and hints without 
     assert.equal((html.match(/data-task-id=/g) || []).length, page.tasks.length);
     assert.ok(!html.includes("{{CONTENT}}"));
     assert.ok(!html.includes("<script src="));
+    assert.ok(html.includes(`<a class="site-title" href="${page === home ? "index.html" : "../index.html"}">`), "Every site title must link to home");
     const nav = html.match(/<nav aria-label="パート一覧">[\s\S]*?<\/nav>/)?.[0];
     assert.ok(nav);
     assert.ok(!nav.includes("受講者ガイド"));
     if (page !== home) {
       assert.match(page.html, /href="\.\.\/index\.html">目次<\/a>/);
-      assert.match(page.html, /href="\.\.\/index\.html">全体設計と準備<\/a>/);
+      assert.match(page.html, /href="00-overview\.html">全体設計と準備<\/a>/);
     }
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue;

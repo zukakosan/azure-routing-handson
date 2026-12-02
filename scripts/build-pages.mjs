@@ -6,9 +6,9 @@ import MarkdownIt from "markdown-it";
 import GithubSlugger from "github-slugger";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const home = "lab-guide/00-overview.md";
-const sources = readdirSync(join(root, "lab-guide")).filter((name) => name.endsWith(".md"))
-  .sort().map((name) => `lab-guide/${name}`);
+const home = "site/home.md";
+const sources = [home, ...readdirSync(join(root, "lab-guide")).filter((name) => name.endsWith(".md"))
+  .sort().map((name) => `lab-guide/${name}`)];
 const downloads = ["lab-guide/scripts/inject-fault.ps1", "lab-guide/scripts/restore-connectivity.ps1"];
 const outputName = (source) => source === home ? "index.html" : source.replace(/\.md$/, ".html");
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
@@ -127,7 +127,10 @@ export function renderDocument(markdown, source) {
 }
 
 export function buildSite(destination = join(root, "_site")) {
-  const pages = sources.map((source) => renderDocument(readFileSync(join(root, source), "utf8"), source));
+  const pages = sources.map((source) => {
+    const page = renderDocument(readFileSync(join(root, source), "utf8"), source);
+    return source === home ? { ...page, title: "ホーム" } : page;
+  });
   for (const source of downloads) {
     const target = join(destination, source);
     mkdirSync(dirname(target), { recursive: true });
@@ -144,9 +147,10 @@ export function buildSite(destination = join(root, "_site")) {
       pages: pages.map(({ source, tasks }) => ({ source, tasks })),
     };
     const nav = pages.map((p) => `<li><a href="${escape(relative(p.output))}"${p === page ? ' aria-current="page"' : ""}>${escape(p.title)}<span class="part-progress" data-progress-page="${escape(p.source)}">${p.tasks.length ? `0 / ${p.tasks.length}` : "—"}</span></a></li>`).join("\n");
-    const toc = page.toc.length ? `<details class="toc"><summary>このパートの目次</summary><ul>${page.toc.map((h) => `<li><a href="#${escape(h.id)}">${escape(h.text)}</a></li>`).join("")}</ul></details>` : "";
+    const toc = page.source !== home && page.toc.length ? `<details class="toc"><summary>このパートの目次</summary><ul>${page.toc.map((h) => `<li><a href="#${escape(h.id)}">${escape(h.text)}</a></li>`).join("")}</ul></details>` : "";
     const replacements = {
       TITLE: escape(page.title),
+      PAGECLASS: page.source === home ? "home-page" : "",
       STYLE: styles,
       SCRIPT: script,
       NAV: nav,

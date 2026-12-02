@@ -144,8 +144,19 @@ blockquote { border-inline-start: 4px solid var(--cp-accent); background: var(--
 .callout-warning .callout-label::before { content: "\26a0\20"; }
 hr { border: 0; border-top: 1px solid var(--cp-border); margin: 1.5rem 0; }
 article details { border: 1px solid var(--cp-border); border-radius: .625rem; padding: .75rem 1rem; margin: 1rem 0; }
+.home-intro h1 { margin: 0 0 .75rem; font-size: clamp(1.5rem, 2.4vw, 2rem); text-wrap: balance; }
+.home-meta { color: var(--cp-text-muted); font-size: .9rem; }
+.home-start a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 1rem; border-radius: .625rem; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 600; text-decoration: none; }
+.home-start a:hover { background: var(--cp-accent-hover); color: var(--cp-accent-fg); }
+.home-page article h2 { margin-top: 1.25rem; padding-top: .75rem; font-size: 1.1rem; }
+.home-parts ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 1.5rem; list-style: none; padding: 0; margin: 0; }
+.home-parts li { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin: 0; padding: .4rem 0; border-bottom: 1px solid var(--cp-border); font-size: .9rem; }
+.home-parts span { flex-shrink: 0; color: var(--cp-text-muted); font-size: .85rem; }
 .skip-link { position: absolute; top: .5rem; left: 1rem; transform: translateY(-200%); padding: .5rem 1rem; background: var(--cp-surface); z-index: 1; }
 .skip-link:focus { transform: none; }
+@media (max-width: 600px) {
+  .home-parts ul { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
   .site-header { padding: 1rem; align-items: flex-start; }
   .site-title { font-size: 1rem; }
