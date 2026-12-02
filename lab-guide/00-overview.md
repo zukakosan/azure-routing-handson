@@ -16,6 +16,8 @@
 
 ![最終構成の概要。両スポークの VM 間の HTTP 通信はハブの Azure Firewall を経由し、各スポークの Bastion で VM を管理する。ファイアウォールのログは Log Analytics に送信する](files/final-topology.svg)
 
+図のアイコンは [Microsoft の Azure 公式アイコン](https://learn.microsoft.com/azure/architecture/icons/)を使用しています。
+
 - **管理接続:** 各スポークの Bastion を使います。VM にパブリック IP は付けません。
 - **通信経路:** UDR で相手スポーク宛てと外向きの通信をファイアウォールへ送り、両 VM の IIS の応答を確認します。
 - **障害調査:** ファイアウォールのログと Network Watcher で、正常時との違いを調べます。
