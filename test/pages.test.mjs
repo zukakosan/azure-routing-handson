@@ -141,5 +141,7 @@ test("participant site preserves local links, Unicode anchors and hints without 
       assert.ok(!lines[i].includes("[alt text]"), `${page.source}: descriptive alt text required`);
     }
   }
-  assert.match(pages.find((page) => page.source.includes("06-troubleshoot")).html, /<details>\s*<summary>ヒント 1:/);
+  const lab6 = pages.find((page) => page.source.includes("06-troubleshoot"));
+  assert.ok(lab6.tasks.length >= 28 && lab6.tasks.length <= 32, `Chapter 6 must have about 30 checkboxes, got ${lab6.tasks.length}`);
+  assert.match(lab6.html, /<details>\s*<summary>ヒント 1:/);
 });
