@@ -17,6 +17,8 @@
 
 ![演習 1 終了時の構成。ハブと両スポークは未接続、UDR は未設定。両 VM は Bastion 開発者 SKU で接続確認済み、ファイアウォールは作成要求済み](files/exercise-1-state.svg)
 
+図のアイコンは [Microsoft の Azure 公式アイコン](https://learn.microsoft.com/azure/architecture/icons/)を使用しています。
+
 ## 学習内容
 
 - RG、仮想ネットワーク、サブネット、NIC、VM の関係
