@@ -374,4 +374,4 @@ Azure Copilot の Troubleshooting Agent には、症状に基づく診断と原�
 
 ---
 
-[前のパート: 演習 5 - 接続とルーティングの検証](./05-validate-connectivity-and-routing.md) | [次のパート: 発展演習](./07-optional-challenges.md)
+[前のパート: 演習 5 - 接続とルーティングの検証](./05-validate-connectivity-and-routing.md) | [次のパート: リソースの削除](./08-cleanup.md)

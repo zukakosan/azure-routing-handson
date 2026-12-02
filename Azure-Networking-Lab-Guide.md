@@ -3,7 +3,7 @@
 ## ハブアンドスポークを構築し、通信経路を観察し、障害から復旧する
 
 対象: Azure ネットワーク初心者～中級者 / 操作の中心: Azure portal\
-標準時間: 240 分 / 4 時間（事前作成なし・全リソースを当日構築。発展問題は時間外）  
+標準時間: 240 分 / 4 時間（事前作成なし・全リソースを当日構築）  
 リージョン: 東日本（Japan East） / 管理接続: 各スポークの Azure Bastion 開発者 SKU\
 公式情報の確認日: 2026 年 12 月 1 日
 
@@ -58,7 +58,6 @@ Markdown が原本です。本文・所属見出しが変わった手順は新�
 | [演習 4 - ルーティングの設定](./lab-guide/04-configure-routing.md) | UDR、サブネット関連付け、診断方式の確認 | 25 分 |
 | [演習 5 - 接続とルーティングの検証](./lab-guide/05-validate-connectivity-and-routing.md) | 双方向の通信・経路確認、正常時の基準の記録 | 25 分 |
 | [演習 6 - 接続障害の調査と復旧](./lab-guide/06-troubleshoot-connectivity-failure.md) | 症状から証拠を集め、原因特定・修正・復旧確認 | 35 分 |
-| [発展演習](./lab-guide/07-optional-challenges.md) | NSG による障害とルーティングによる障害の比較、関連付けの影響 | 各 10～15 分・別枠 |
 | [リソースの削除](./lab-guide/08-cleanup.md) | 専用リソースの削除と結果確認 | 10 分 |
 | [参考資料](./lab-guide/09-references.md) | Microsoft Learn の公式資料・検証範囲 | 随時参照 |
 

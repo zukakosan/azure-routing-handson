@@ -102,7 +102,7 @@ test("participant site preserves local links, Unicode anchors and hints without 
   const output = mkdtempSync(join(tmpdir(), "aznet-pages-test-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const pages = buildSite(output);
-  assert.equal(pages.length, 10);
+  assert.equal(pages.length, 9);
   const home = pages.find((page) => page.output === "index.html");
   assert.equal(home.source, "lab-guide/00-overview.md");
   assert.equal(home.tasks.length, 0);
