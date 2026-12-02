@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import MarkdownIt from "markdown-it";
@@ -9,6 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const home = "lab-guide/00-overview.md";
 const sources = readdirSync(join(root, "lab-guide")).filter((name) => name.endsWith(".md"))
   .sort().map((name) => `lab-guide/${name}`);
+const downloads = ["lab-guide/scripts/inject-fault.ps1", "lab-guide/scripts/restore-connectivity.ps1"];
 const outputName = (source) => source === home ? "index.html" : source.replace(/\.md$/, ".html");
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -92,8 +93,9 @@ export function renderDocument(markdown, source) {
       const url = new URL(href, `https://lab.invalid/${source}`);
       let target = decodeURIComponent(url.pathname.slice(1));
       if (target === "lab-guide/" || target === "Azure-Networking-Lab-Guide.md") target = home;
-      if (!sources.includes(target)) throw new Error(`${source}: unknown local link ${href}`);
+      if (!sources.includes(target) && !downloads.includes(target)) throw new Error(`${source}: unknown local link ${href}`);
       token.attrSet("href", posix.relative(posix.dirname(outputName(source)), outputName(target)) + url.search + url.hash);
+      if (downloads.includes(target)) token.attrSet("download", posix.basename(target));
     }
     return renderer.renderToken(tokens, i, options);
   };
@@ -117,6 +119,11 @@ export function renderDocument(markdown, source) {
 
 export function buildSite(destination = join(root, "_site")) {
   const pages = sources.map((source) => renderDocument(readFileSync(join(root, source), "utf8"), source));
+  for (const source of downloads) {
+    const target = join(destination, source);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(root, source), target);
+  }
   const template = readFileSync(join(root, "site", "template.html"), "utf8");
   const styles = readFileSync(join(root, "site", "styles.css"), "utf8");
   const script = readFileSync(join(root, "site", "progress.js"), "utf8");

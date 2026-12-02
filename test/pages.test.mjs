@@ -153,6 +153,12 @@ test("participant site preserves local links, Unicode anchors and hints without 
     }
   }
   const lab6 = pages.find((page) => page.source.includes("06-troubleshoot"));
+  for (const name of ["inject-fault.ps1", "restore-connectivity.ps1"]) {
+    assert.match(lab6.html, new RegExp(`href="scripts/${name.replace(".", "\\.")}" download="${name.replace(".", "\\.")}"`));
+    assert.deepEqual(readFileSync(join(output, "lab-guide", "scripts", name)), readFileSync(join("lab-guide", "scripts", name)));
+  }
+  assert.throws(() => renderDocument("[Unknown](./scripts/other.ps1)", lab6.source), /unknown local link/);
+  assert.ok(!lab6.html.includes("--next-hop-type"), "Fault injection implementation must not be shown in the chapter");
   assert.ok(lab6.tasks.length >= 28 && lab6.tasks.length <= 32, `Chapter 6 must have about 30 checkboxes, got ${lab6.tasks.length}`);
   assert.match(lab6.html, /<details>\s*<summary>ヒント 1:/);
 });

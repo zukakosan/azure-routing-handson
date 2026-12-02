@@ -2,15 +2,18 @@ $ErrorActionPreference = 'Stop'
 $document = Join-Path (Join-Path (Split-Path $PSScriptRoot) 'lab-guide') '06-troubleshoot-connectivity-failure.md'
 $markdown = Get-Content -LiteralPath $document -Raw
 $blocks = [regex]::Matches($markdown, '```powershell\r?\n([\s\S]*?)```')
-foreach ($block in $blocks) {
+$scriptsDirectory = Join-Path (Split-Path $document) 'scripts'
+$injectionCode = Get-Content -LiteralPath (Join-Path $scriptsDirectory 'inject-fault.ps1') -Raw
+$restorationCode = Get-Content -LiteralPath (Join-Path $scriptsDirectory 'restore-connectivity.ps1') -Raw
+foreach ($code in @($blocks | ForEach-Object { $_.Groups[1].Value }) + @($injectionCode, $restorationCode)) {
     $tokens = $null
     $errors = $null
     $null = [System.Management.Automation.Language.Parser]::ParseInput(
-        $block.Groups[1].Value, [ref]$tokens, [ref]$errors)
+        $code, [ref]$tokens, [ref]$errors)
     if ($errors.Count) { throw ($errors | Out-String) }
 }
-$inject = [scriptblock]::Create($blocks[0].Groups[1].Value)
-$restore = [scriptblock]::Create($blocks[1].Groups[1].Value)
+$inject = [scriptblock]::Create($injectionCode)
+$restore = [scriptblock]::Create($restorationCode)
 $subscriptionId = '11111111-1111-1111-1111-111111111111'
 $groupName = 'Different-Resource-Group'
 $tableId = "/subscriptions/$subscriptionId/resourceGroups/$groupName/providers/Microsoft.Network/routeTables/Unexpected-Table-Name"
