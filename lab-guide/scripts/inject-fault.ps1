@@ -77,8 +77,8 @@
     Write-Host "Resource group: $($group.name)"
     Write-Host 'Only one existing setting in this lab group will be changed.'
     Write-Host "Backup: $backupPath"
-    $approval = Read-Host 'Download the backup, then enter the resource group name to approve'
-    if ($approval -cne $group.name) {
+    $approval = Read-Host 'Download the backup, then type yes to approve the change'
+    if ($approval -cne 'yes') {
         throw 'Approval did not match. No changes made.'
     }
     $current = Invoke-LabAz @('network', 'route-table', 'route', 'show',

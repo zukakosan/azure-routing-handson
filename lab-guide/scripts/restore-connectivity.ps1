@@ -43,7 +43,7 @@
     Write-Host "Subscription: $guid"
     Write-Host "Resource group: $($backup.resourceGroup)"
     Write-Host "Restore target: $routeId"
-    if ((Read-Host 'Enter the resource group name to approve restoration') -cne $backup.resourceGroup) {
+    if ((Read-Host 'Type yes to approve restoration') -cne 'yes') {
         throw 'Approval did not match. No changes made.'
     }
     $current = Invoke-LabAz @('network', 'route-table', 'route', 'show', '--ids', $routeId)

@@ -48,7 +48,7 @@ function Reset-Fixture {
     $script:failCommand = ''
     $script:badVerification = $false
     $script:answers = [System.Collections.Generic.Queue[string]]::new()
-    foreach ($answer in @($subscriptionId, $groupName, '10.0.1.7', $groupName)) {
+    foreach ($answer in @($subscriptionId, $groupName, '10.0.1.7', 'yes')) {
         $script:answers.Enqueue($answer)
     }
 }
@@ -124,7 +124,7 @@ Assert-True ($script:updateCalls.Count -eq 1) 'Injection must update exactly one
 Assert-True ($script:backup.nextHopIpAddress -eq '10.0.1.7') 'The measured, non-default IP was not saved.'
 Assert-True ($script:backup.nextHopType -eq 'VirtualAppliance') 'The original type was not saved.'
 $script:answers.Enqueue('uploaded-backup.json')
-$script:answers.Enqueue($groupName)
+$script:answers.Enqueue('yes')
 & $restore
 Assert-True ($script:updateCalls.Count -eq 2) 'Restoration must update exactly one route.'
 Assert-True ($script:route.nextHopIpAddress -eq '10.0.1.7') 'Restoration did not use the saved IP.'
@@ -141,7 +141,7 @@ foreach ($scenario in @('duplicate-subnet', 'external-table', 'shared-table', 'w
         'shared-table' { $script:associations += @{ id = 'another-subnet-id' } }
         'wrong-baseline' { $script:route.nextHopIpAddress = '10.0.1.8' }
         'already-injected' { $script:route.nextHopType = 'None' }
-        'wrong-approval' { $script:answers = [System.Collections.Generic.Queue[string]]::new([string[]]@($subscriptionId, $groupName, '10.0.1.7', 'wrong-group')) }
+        'wrong-approval' { $script:answers = [System.Collections.Generic.Queue[string]]::new([string[]]@($subscriptionId, $groupName, '10.0.1.7', $groupName)) }
         'cli-failure' { $script:failCommand = 'network vnet list' }
         'verification-failure' { $script:badVerification = $true }
     }
@@ -152,6 +152,15 @@ foreach ($scenario in @('duplicate-subnet', 'external-table', 'shared-table', 'w
     Assert-True ($script:updateCalls.Count -eq $expectedUpdates) "Unexpected update for $scenario."
     Assert-True (-not ($script:messages -like 'Fault injection completed.*')) "False success for $scenario."
 }
+
+Reset-Fixture
+& $inject
+$script:answers.Enqueue('uploaded-backup.json')
+$script:answers.Enqueue($groupName)
+$failed = $false
+try { & $restore } catch { $failed = $true }
+Assert-True $failed 'Restoration must reject the resource group name instead of yes.'
+Assert-True ($script:updateCalls.Count -eq 1) 'Unapproved restoration must not update the route.'
 
 Reset-Fixture
 & $inject
