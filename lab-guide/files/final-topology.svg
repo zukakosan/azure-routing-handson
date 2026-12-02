@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" role="img" aria-labelledby="title description">
+  <title id="title">最終構成の概要（正常時）</title>
+  <desc id="description">ハブと各スポークをピアリングし、両スポークの VM 間の双方向 HTTP 通信を UDR によりハブの Azure Firewall 経由にする。スポーク同士の直接ピアリングはない。各スポークのサブネットに NSG と UDR を設定し、Bastion 開発者 SKU から同じスポークの VM を管理する。ファイアウォールの規則ログは Log Analytics に送る。IP アドレスや規則名などの詳細は省略。</desc>
+  <defs>
+    <symbol id="vm" viewBox="0 0 64 64">
+      <rect x="4" y="7" width="56" height="39" rx="4" fill="#cfe4fa" stroke="#0078d4" stroke-width="3"/>
+      <path d="M24 46v10M40 46v10M16 57h32" fill="none" stroke="#0078d4" stroke-width="3"/>
+    </symbol>
+    <symbol id="firewall" viewBox="0 0 64 64">
+      <g fill="#fff4ce" stroke="#f7630c" stroke-width="3" stroke-linejoin="round">
+        <rect x="4" y="8" width="56" height="48" rx="3"/>
+        <path d="M4 24h56M4 40h56M24 8v16M44 8v16M16 24v16M40 24v16M24 40v16M44 40v16"/>
+      </g>
+    </symbol>
+    <marker id="traffic-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0 0 8 4 0 8Z" fill="#0078d4"/>
+    </marker>
+    <marker id="log-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 8 4 0 8Z" fill="#5c5c5c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", "Yu Gothic", Meiryo, sans-serif; fill: #000000; font-size: 18px; }
+    .title { font-size: 25px; font-weight: 600; }
+    .heading { font-size: 21px; font-weight: 600; }
+    .small { font-size: 15px; }
+    .caption { font-size: 13px; }
+    .vnet { fill: none; stroke: #0078d4; stroke-width: 2; }
+    .traffic { fill: none; stroke: #0078d4; stroke-width: 3; marker-start: url(#traffic-arrow); marker-end: url(#traffic-arrow); }
+    .management { fill: none; stroke: #0078d4; stroke-width: 2; stroke-dasharray: 5 5; marker-end: url(#traffic-arrow); }
+    .logging { fill: none; stroke: #5c5c5c; stroke-width: 2; marker-end: url(#log-arrow); }
+  </style>
+  <rect width="960" height="500" fill="#ffffff"/>
+  <text x="24" y="34" class="title">最終構成の概要（正常時）</text>
+
+  <rect x="20" y="60" width="260" height="270" rx="8" class="vnet"/>
+  <text x="150" y="94" text-anchor="middle" class="heading">スポーク 1 VNet</text>
+  <text x="150" y="122" text-anchor="middle" class="small">サブネットに NSG・UDR</text>
+  <rect x="65" y="145" width="170" height="85" rx="6" fill="#cfe4fa" stroke="#0078d4"/>
+  <use href="#vm" x="127" y="153" width="46" height="46"/>
+  <text x="150" y="218" text-anchor="middle">VM 1 / IIS</text>
+  <path d="M150 270V230" class="management"/>
+  <text x="162" y="254" class="caption">管理接続</text>
+  <rect x="60" y="270" width="180" height="40" rx="6" fill="#f3f2f1" stroke="#919191"/>
+  <text x="150" y="296" text-anchor="middle" class="small">Bastion 開発者 SKU</text>
+
+  <rect x="350" y="60" width="260" height="270" rx="8" class="vnet"/>
+  <text x="480" y="94" text-anchor="middle" class="heading">ハブ VNet</text>
+  <text x="480" y="122" text-anchor="middle" class="small">AzureFirewallSubnet</text>
+  <rect x="395" y="145" width="170" height="85" rx="6" fill="#fff4ce" stroke="#f7630c"/>
+  <use href="#firewall" x="458" y="153" width="44" height="44"/>
+  <text x="480" y="218" text-anchor="middle">Azure Firewall</text>
+
+  <rect x="680" y="60" width="260" height="270" rx="8" class="vnet"/>
+  <text x="810" y="94" text-anchor="middle" class="heading">スポーク 2 VNet</text>
+  <text x="810" y="122" text-anchor="middle" class="small">サブネットに NSG・UDR</text>
+  <rect x="725" y="145" width="170" height="85" rx="6" fill="#cfe4fa" stroke="#0078d4"/>
+  <use href="#vm" x="787" y="153" width="46" height="46"/>
+  <text x="810" y="218" text-anchor="middle">VM 2 / IIS</text>
+  <path d="M810 270V230" class="management"/>
+  <text x="822" y="254" class="caption">管理接続</text>
+  <rect x="720" y="270" width="180" height="40" rx="6" fill="#f3f2f1" stroke="#919191"/>
+  <text x="810" y="296" text-anchor="middle" class="small">Bastion 開発者 SKU</text>
+
+  <path d="M235 188H395" class="traffic"/>
+  <path d="M565 188H725" class="traffic"/>
+  <text x="315" y="166" text-anchor="middle" class="caption">ピアリング</text>
+  <text x="645" y="166" text-anchor="middle" class="caption">ピアリング</text>
+  <path d="M480 230V385" class="logging"/>
+  <text x="494" y="360" class="small">規則ログ</text>
+  <rect x="370" y="385" width="220" height="64" rx="6" fill="#cfe4fa" stroke="#0078d4"/>
+  <text x="480" y="412" text-anchor="middle">Log Analytics</text>
+  <text x="480" y="435" text-anchor="middle" class="caption">ファイアウォールのログ</text>
+
+  <path d="M30 478H70" class="traffic"/>
+  <text x="82" y="483" class="small">HTTP（TCP/80）</text>
+  <path d="M310 478H350" class="management"/>
+  <text x="362" y="483" class="small">Bastion 管理接続</text>
+  <path d="M650 478H690" class="logging"/>
+  <text x="702" y="483" class="small">ログの送信</text>
+</svg>
