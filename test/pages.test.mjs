@@ -164,6 +164,11 @@ test("participant site preserves local links, Unicode anchors and hints without 
   }
   assert.throws(() => renderDocument("[Unknown](./scripts/other.ps1)", lab6.source), /unknown local link/);
   assert.ok(!lab6.html.includes("--next-hop-type"), "Fault injection implementation must not be shown in the chapter");
-  assert.ok(lab6.tasks.length >= 28 && lab6.tasks.length <= 32, `Chapter 6 must have about 30 checkboxes, got ${lab6.tasks.length}`);
+  assert.ok(lab6.tasks.length <= 30, `Chapter 6 must not exceed 30 checkboxes, got ${lab6.tasks.length}`);
+  const toolExamples = [...lab6.html.matchAll(/<details>\s*<summary>操作例：[\s\S]*?<\/details>/g)];
+  assert.equal(toolExamples.length, 4);
+  for (const [example] of toolExamples) {
+    assert.ok(!example.includes("data-task-id="), "Optional tool examples must not become required tasks");
+  }
   assert.match(lab6.html, /<details>\s*<summary>ヒント 1:/);
 });

@@ -34,7 +34,7 @@
     }
     if ($current.nextHopType -eq $backup.nextHopType -and
         $current.nextHopIpAddress -eq $backup.nextHopIpAddress) {
-        Write-Host 'Already restored. Continue with section 6.8.'
+        Write-Host 'Already restored. Continue with section 6.5.'
         return
     }
     if ($current.nextHopType -ne 'None' -or $current.nextHopIpAddress) {
@@ -62,5 +62,5 @@
         $restored.nextHopIpAddress -ne $backup.nextHopIpAddress) {
         throw 'Restoration verification failed. Ask the instructor.'
     }
-    Write-Host 'Restoration completed. Continue with section 6.8.'
+    Write-Host 'Restoration completed. Continue with section 6.5.'
 }
