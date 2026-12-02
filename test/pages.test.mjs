@@ -1,10 +1,21 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { buildSite, renderDocument } from "../scripts/build-pages.mjs";
+
+test("Cloud Shell scripts select by association, reject unsafe inputs and restore the saved route", (t) => {
+  const result = spawnSync("pwsh", ["-NoProfile", "-File", resolve("test", "fault-injection.test.ps1")], { encoding: "utf8" });
+  if (result.error?.code === "ENOENT") {
+    t.skip("PowerShell is not installed; run this test in an environment with pwsh.");
+    return;
+  }
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+});
 
 test("numbered steps and checkpoints become labeled controls; prose and fenced examples do not", () => {
   const page = renderDocument("# Demo\n\n## Setup\n\n1. First `value`\n2. Second\n\n| A | B |\n|---|---|\n| x | y |\n\n3. Third\n\n- prose\n- [ ] Verify\n- [x] Already done\n\n```text\n1. Not a step\n- [ ] Not a checkpoint\n```", "demo.md");

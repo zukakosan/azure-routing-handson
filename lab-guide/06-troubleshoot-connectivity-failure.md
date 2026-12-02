@@ -10,7 +10,7 @@
 
 ## 構成と現在の状態
 
-演習 5 で両方向の HTTP 通信が成功した環境を使います。各自が講師から配布された障害投入スクリプトを実行し、自分の演習環境の既存設定を 1 か所変更します。新しい環境は作りません。
+演習 5 で両方向の HTTP 通信が成功した環境を使います。各自が以下のスクリプトを Cloud Shell で実行し、自分の演習環境の既存設定を 1 か所変更します。新しい環境は作りません。
 
 ## 所要時間
 
@@ -27,7 +27,119 @@
 ### 6.1 正常通信を再確認し、スクリプトで障害を投入する
 
 1. 両 VM の `http://127.0.0.1/` と、[5.1 の双方向 HTTP テスト](./05-validate-connectivity-and-routing.md#51-両方向の実通信を確認する) を再実行します。正常時のメモ・スクリーンショットと、ファイアウォールのプライベート IP を手元に用意します。
-2. 正常を確認したら、講師から配布された障害投入スクリプトを、案内された実行環境にコピーして実行します。自分のサブスクリプション・リソースグループを指定し、確認画面で本演習の専用環境だけが対象であることを確かめてから投入します。完了メッセージと投入時刻を控え、6.2 で次の症状を確認します。
+2. 正常を確認したら、Azure portal 上部の **Cloud Shell** を開き、**PowerShell** を選びます（VM 内の PowerShell ではありません）。以下をコピーして貼り付け、必要なら Enter で実行します。入力欄には自分のサブスクリプション ID、リソースグループ名、実測ファイアウォール IP を入力します。表示された対象を確認し、バックアップをダウンロードしてから投入を承認します。完了メッセージと投入時刻を控え、6.2 に進みます。
+
+> **Cloud Shell の準備とバックアップ**
+>
+> 初回は画面の案内に従って起動します。既に Azure にサインイン済みなので、追加の `az login` は不要です。Cloud Shell を起動できない場合や権限エラーは講師に確認します。
+>
+> スクリプトが表示するバックアップのパスを、Cloud Shell のファイル管理メニュー →「ダウンロード」に指定して保存します。ストレージを接続していない Cloud Shell では、終了・再起動でファイルが失われるため、**投入前にダウンロードしてください**。本演習の IP 設計・正常値と一致しない環境は、変更せずエラーで停止します。
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+
+    function Invoke-LabAz {
+        param([string[]]$Arguments)
+        $json = & az @Arguments --only-show-errors --output json
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Azure CLI failed. Stop and ask the instructor; do not rerun.'
+        }
+        ($json -join "`n") | ConvertFrom-Json -ErrorAction Stop
+    }
+
+    $subscriptionId = (Read-Host 'Subscription ID').Trim()
+    $resourceGroup = (Read-Host 'Your lab resource group name').Trim()
+    $firewallIp = (Read-Host 'Measured firewall private IP').Trim()
+    $guid = [guid]::Empty
+    $ip = $null
+    if (-not [guid]::TryParse($subscriptionId, [ref]$guid) -or
+        [string]::IsNullOrWhiteSpace($resourceGroup) -or
+        -not [System.Net.IPAddress]::TryParse($firewallIp, [ref]$ip)) {
+        throw 'Invalid subscription ID, resource group name, or firewall IP.'
+    }
+    $subscriptionId = $guid.ToString()
+    $account = Invoke-LabAz @('account', 'show', '--subscription', $subscriptionId)
+    if ($account.id -ne $subscriptionId -or $account.state -ne 'Enabled') {
+        throw 'The selected subscription is not available.'
+    }
+    $group = Invoke-LabAz @('group', 'show', '--subscription', $subscriptionId,
+        '--name', $resourceGroup)
+    $scope = $group.id + '/providers/Microsoft.Network/routeTables/'
+    $vnets = @(Invoke-LabAz @('network', 'vnet', 'list',
+        '--subscription', $subscriptionId, '--resource-group', $resourceGroup))
+    $subnets = @($vnets | ForEach-Object { $_.subnets })
+    $source = @($subnets | Where-Object {
+        @($_.addressPrefix) + @($_.addressPrefixes) -contains '10.1.0.0/24'
+    })
+    $destination = @($subnets | Where-Object {
+        @($_.addressPrefix) + @($_.addressPrefixes) -contains '10.2.0.0/24'
+    })
+    if ($source.Count -ne 1 -or $destination.Count -ne 1) {
+        throw 'Expected exactly one workload subnet for each spoke in this group.'
+    }
+    $tableId = [string]$source[0].routeTable.id
+    if (-not $tableId.StartsWith($scope, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'The associated route table must be inside this lab resource group.'
+    }
+    $table = Invoke-LabAz @('network', 'route-table', 'show', '--ids', $tableId)
+    if ($table.provisioningState -ne 'Succeeded' -or
+        @($table.subnets).Count -ne 1 -or
+        $table.subnets[0].id -ne $source[0].id) {
+        throw 'The route table is not ready or is shared with another subnet.'
+    }
+    $routes = @($table.routes | Where-Object { $_.addressPrefix -eq '10.2.0.0/16' })
+    if ($routes.Count -ne 1) {
+        throw 'Expected exactly one route to the other spoke.'
+    }
+    $route = $routes[0]
+    if ($route.id -ne "$tableId/routes/$($route.name)" -or
+        $route.provisioningState -ne 'Succeeded' -or
+        $route.nextHopType -ne 'VirtualAppliance' -or
+        $route.nextHopIpAddress -ne $firewallIp) {
+        throw 'The route does not match the normal baseline. No changes made.'
+    }
+
+    $backup = [ordered]@{
+        subscriptionId = $subscriptionId
+        resourceGroup = $group.name
+        routeId = $route.id
+        addressPrefix = $route.addressPrefix
+        nextHopType = $route.nextHopType
+        nextHopIpAddress = $route.nextHopIpAddress
+        savedAtUtc = [DateTime]::UtcNow.ToString('o')
+    }
+    $backupPath = Join-Path $HOME ("aznet-lab-backup-{0}.json" -f [guid]::NewGuid())
+    $backup | ConvertTo-Json | Set-Content -LiteralPath $backupPath -Encoding utf8
+    Write-Host "Subscription: $($account.name) ($subscriptionId)"
+    Write-Host "Resource group: $($group.name)"
+    Write-Host 'Only one existing setting in this lab group will be changed.'
+    Write-Host "Backup: $backupPath"
+    $approval = Read-Host 'Download the backup, then enter the resource group name to approve'
+    if ($approval -cne $group.name) {
+        throw 'Approval did not match. No changes made.'
+    }
+    $current = Invoke-LabAz @('network', 'route-table', 'route', 'show',
+        '--ids', $route.id)
+    if ($current.addressPrefix -ne $backup.addressPrefix -or
+        $current.nextHopType -ne $backup.nextHopType -or
+        $current.nextHopIpAddress -ne $backup.nextHopIpAddress) {
+        throw 'The setting changed during approval. No changes made.'
+    }
+    $startedAt = [DateTime]::UtcNow.ToString('o')
+    $null = Invoke-LabAz @('network', 'route-table', 'route', 'update',
+        '--ids', $route.id, '--next-hop-type', 'None', '--remove', 'nextHopIpAddress')
+    $updated = Invoke-LabAz @('network', 'route-table', 'route', 'show',
+        '--ids', $route.id)
+    if ($updated.provisioningState -ne 'Succeeded' -or
+        $updated.addressPrefix -ne $backup.addressPrefix -or
+        $updated.nextHopType -ne 'None' -or $updated.nextHopIpAddress) {
+        throw "Verification failed. Keep the backup and ask the instructor: $backupPath"
+    }
+    Write-Host "Fault injection completed. UTC start: $startedAt"
+    Write-Host 'Continue with section 6.2 to test new HTTP connections.'
+}
+```
 
 > **今回の障害**
 >
@@ -40,6 +152,82 @@
 > 原因調査を体験したい方は、スクリプトの変更処理や講師用の解答は演習後に確認してください。ただし、実行対象・確認メッセージ・エラーは必ず読みます。変更箇所が分かっても、診断結果から通信失敗の理由を説明することが演習の目的です。
 >
 > 正常通信が失敗している場合は、障害を追加せず演習 5 に戻ります。スクリプトがエラーになった場合は再実行せず、メッセージを講師に伝えて変更済みか確認します。スクリプトが保存した正常値は復旧用に保持します。
+
+<details>
+<summary>緊急時の復旧スクリプト（講師と確認してから実行）</summary>
+
+通常は 6.8 で原因を説明し、Azure portal で修正します。時間切れなどの場合だけ、以下を **Cloud Shell の PowerShell** で実行します。別セッションでは、先ほどダウンロードした JSON をファイル管理メニューからアップロードし、そのパスを入力します。復旧後も 6.9 の実通信で確認してください。
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+
+    function Invoke-LabAz {
+        param([string[]]$Arguments)
+        $json = & az @Arguments --only-show-errors --output json
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Azure CLI failed. Stop and ask the instructor.'
+        }
+        ($json -join "`n") | ConvertFrom-Json -ErrorAction Stop
+    }
+
+    $path = Read-Host 'Backup JSON file path'
+    $backup = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+    $guid = [guid]::Empty
+    $ip = $null
+    if (-not [guid]::TryParse([string]$backup.subscriptionId, [ref]$guid) -or
+        [string]::IsNullOrWhiteSpace($backup.resourceGroup) -or
+        $backup.addressPrefix -ne '10.2.0.0/16' -or
+        $backup.nextHopType -ne 'VirtualAppliance' -or
+        -not [System.Net.IPAddress]::TryParse([string]$backup.nextHopIpAddress, [ref]$ip)) {
+        throw 'The backup does not contain the expected normal settings.'
+    }
+    $scope = "/subscriptions/$guid/resourceGroups/$($backup.resourceGroup)/providers/Microsoft.Network/routeTables/"
+    $routeId = [string]$backup.routeId
+    if (-not $routeId.StartsWith($scope, [StringComparison]::OrdinalIgnoreCase) -or
+        $routeId.Substring($scope.Length) -notmatch '^[^/]+/routes/[^/]+$') {
+        throw 'The backup route ID is outside the expected lab scope.'
+    }
+    $current = Invoke-LabAz @('network', 'route-table', 'route', 'show', '--ids', $routeId)
+    if ($current.addressPrefix -ne $backup.addressPrefix -or
+        $current.provisioningState -ne 'Succeeded') {
+        throw 'The current route is not ready or has an unexpected prefix.'
+    }
+    if ($current.nextHopType -eq $backup.nextHopType -and
+        $current.nextHopIpAddress -eq $backup.nextHopIpAddress) {
+        Write-Host 'Already restored. Continue with section 6.9.'
+        return
+    }
+    if ($current.nextHopType -ne 'None' -or $current.nextHopIpAddress) {
+        throw 'Unexpected current settings. Ask the instructor before restoring.'
+    }
+    Write-Host "Subscription: $guid"
+    Write-Host "Resource group: $($backup.resourceGroup)"
+    Write-Host "Restore target: $routeId"
+    if ((Read-Host 'Enter the resource group name to approve restoration') -cne $backup.resourceGroup) {
+        throw 'Approval did not match. No changes made.'
+    }
+    $current = Invoke-LabAz @('network', 'route-table', 'route', 'show', '--ids', $routeId)
+    if ($current.provisioningState -ne 'Succeeded' -or
+        $current.addressPrefix -ne $backup.addressPrefix -or
+        $current.nextHopType -ne 'None' -or $current.nextHopIpAddress) {
+        throw 'The setting changed during approval. No changes made.'
+    }
+    $null = Invoke-LabAz @('network', 'route-table', 'route', 'update',
+        '--ids', $routeId, '--next-hop-type', $backup.nextHopType,
+        '--next-hop-ip-address', $backup.nextHopIpAddress)
+    $restored = Invoke-LabAz @('network', 'route-table', 'route', 'show', '--ids', $routeId)
+    if ($restored.provisioningState -ne 'Succeeded' -or
+        $restored.addressPrefix -ne $backup.addressPrefix -or
+        $restored.nextHopType -ne $backup.nextHopType -or
+        $restored.nextHopIpAddress -ne $backup.nextHopIpAddress) {
+        throw 'Restoration verification failed. Ask the instructor.'
+    }
+    Write-Host 'Restoration completed. Continue with section 6.9.'
+}
+```
+
+</details>
 
 ### 6.2 症状とテスト条件をそろえる
 
