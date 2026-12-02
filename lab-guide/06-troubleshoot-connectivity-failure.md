@@ -1,4 +1,4 @@
-[目次](../Azure-Networking-Lab-Guide.md) | [全体設計と準備](./00-overview.md) | [参考資料](./09-references.md)
+[目次](../Azure-Networking-Lab-Guide.md) | [全体設計と準備](./00-overview.md) | [参考資料](./08-references.md)
 
 ---
 
@@ -374,4 +374,4 @@ Azure Copilot の Troubleshooting Agent には、症状に基づく診断と原�
 
 ---
 
-[前のパート: 演習 5 - 接続とルーティングの検証](./05-validate-connectivity-and-routing.md) | [次のパート: リソースの削除](./08-cleanup.md)
+[前のパート: 演習 5 - 接続とルーティングの検証](./05-validate-connectivity-and-routing.md) | [次のパート: リソースの削除](./07-cleanup.md)

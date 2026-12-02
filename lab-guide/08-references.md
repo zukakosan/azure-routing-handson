@@ -1,4 +1,4 @@
-[目次](../Azure-Networking-Lab-Guide.md) | [全体設計と準備](./00-overview.md) | [参考資料](./09-references.md)
+[目次](../Azure-Networking-Lab-Guide.md) | [全体設計と準備](./00-overview.md) | [参考資料](./08-references.md)
 
 ---
 
@@ -29,4 +29,4 @@ S1～S12 は Microsoft の製品ドキュメントです。手順は引用コピ
 
 ---
 
-[前のパート: リソースの削除](./08-cleanup.md) | [目次に戻る](../Azure-Networking-Lab-Guide.md)
+[前のパート: リソースの削除](./07-cleanup.md) | [目次に戻る](../Azure-Networking-Lab-Guide.md)

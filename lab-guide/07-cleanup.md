@@ -1,4 +1,4 @@
-[目次](../Azure-Networking-Lab-Guide.md) | [全体設計と準備](./00-overview.md) | [参考資料](./09-references.md)
+[目次](../Azure-Networking-Lab-Guide.md) | [全体設計と準備](./00-overview.md) | [参考資料](./08-references.md)
 
 ---
 
@@ -19,4 +19,4 @@
 
 ---
 
-[前のパート: 演習 6 - 接続障害の調査と復旧](./06-troubleshoot-connectivity-failure.md) | [次のパート: 参考資料](./09-references.md)
+[前のパート: 演習 6 - 接続障害の調査と復旧](./06-troubleshoot-connectivity-failure.md) | [次のパート: 参考資料](./08-references.md)
