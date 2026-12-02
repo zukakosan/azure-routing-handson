@@ -32,9 +32,10 @@ test("local screenshots are embedded so nested pages do not lose their images", 
   assert.throws(() => renderDocument("![Invalid](../package.json)", "lab-guide/demo.md"), /unsupported local image/);
 });
 
-test("copy controls are limited to executable code and preserve escaped code", () => {
-  const page = renderDocument("```powershell\nWrite-Host '<VM_IP>'\n```\n\n```kusto\nAZFWNetworkRule | take 10\n```\n\n```text\nResponse from: VM\n```", "demo.md");
-  assert.equal((page.html.match(/class="copy-code"/g) || []).length, 2);
+test("copy controls cover executable code and prompts but not output examples", () => {
+  const page = renderDocument("```powershell\nWrite-Host '<VM_IP>'\n```\n\n```kusto\nAZFWNetworkRule | take 10\n```\n\n```prompt\n通信ログを調べてください。\n```\n\n```text\nResponse from: VM\n```", "demo.md");
+  assert.equal((page.html.match(/class="copy-code"/g) || []).length, 3);
+  assert.match(page.html, /class="language-prompt">通信ログを調べてください。/);
   assert.match(page.html, /Write-Host '&lt;VM_IP&gt;'/);
   assert.match(page.html, /<pre><code class="language-text">Response from: VM/);
   assert.equal(page.tasks.length, 0);

@@ -23,7 +23,7 @@ export function renderDocument(markdown, source) {
   const fence = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, i, options, env, renderer) => {
     const html = fence(tokens, i, options, env, renderer);
-    if (!["powershell", "kusto"].includes(tokens[i].info.trim().split(/\s+/)[0])) return html;
+    if (!["powershell", "kusto", "prompt"].includes(tokens[i].info.trim().split(/\s+/)[0])) return html;
     return `<div class="copyable-code"><div class="code-toolbar"><button type="button" class="copy-code" hidden aria-label="コードをコピー">コピー</button><span class="copy-status" role="status" aria-live="polite"></span></div>${html}</div>\n`;
   };
 
