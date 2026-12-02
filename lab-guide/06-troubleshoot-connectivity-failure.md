@@ -147,8 +147,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP failed.' }
 | HTTP サービスの応答 | 6.2 の localhost テスト（IIS） |
 | ファイアウォールの許可規則 | ファイアウォール ポリシー |
 | ファイアウォールが記録した通信 | Log Analytics |
-| 対話によるログの整理 | Observability Agent（任意） |
-| 症状から診断と原因候補の整理を依頼する | Azure Copilot の Troubleshooting Agent（任意） |
+| 対話によるログの整理 | Observability Agent |
+| 症状から診断と原因候補の整理を依頼する | Azure Copilot の Troubleshooting Agent |
 
 1. 下の操作例も参考に、必要なツールで調査します。正常時と比較し、変化があれば記録します。変化がない結果も切り分けの材料です。原因を説明できるまでは設定を変更しません。
 2. 調べた通信の方向・IP・ポート、実行時刻、結果を自由な形式で残します。事実と推測を分け、分からない場合は段階的ヒントを使います。
@@ -286,7 +286,7 @@ Bastion で調べたい VM に接続し、「セキュリティが強化され�
 </details>
 
 <details>
-<summary>操作例：Observability Agent（任意）</summary>
+<summary>操作例：Observability Agent</summary>
 
 5章と同じ Agent に、次のプロンプトでログの整理を依頼できます。名前・IP・時刻を自分の値に置き換え、回答は KQL と Azure portal の設定に照らして確認します。
 
@@ -297,7 +297,7 @@ afw-hub-xxx のログについて、<テスト開始UTC時刻> 以降の VM 1（
 </details>
 
 <details>
-<summary>操作例：Azure Copilot の Troubleshooting Agent（任意）</summary>
+<summary>操作例：Azure Copilot の Troubleshooting Agent</summary>
 
 症状を伝え、対象リソースの診断や原因候補の整理を依頼できます。ログの整理に使う Observability Agent とは別の調査方法です。
 
