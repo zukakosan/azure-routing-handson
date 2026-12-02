@@ -63,13 +63,13 @@
     const selected = current.tasks.length ? current.tasks : tasks;
     const completed = selected.filter((task) => values.get(task.id)).length;
     const total = tasks.filter((task) => values.get(task.id)).length;
-    document.getElementById("progress-label").textContent = current.tasks.length ? "このパートの進捗" : "全体の進捗（Optional 含む）";
+    document.getElementById("progress-label").textContent = current.tasks.length ? "このパートの進捗" : "全体の進捗";
     document.getElementById("progress-count").textContent = `${completed} / ${selected.length}`;
     const bar = document.getElementById("reading-progress");
     bar.max = selected.length || 1;
     bar.value = completed;
     document.getElementById("overall-progress").textContent = current.tasks.length
-      ? `全体 ${total} / ${tasks.length}（Optional 含む）` : "";
+      ? `全体 ${total} / ${tasks.length}` : "";
     for (const page of config.pages) {
       const label = [...document.querySelectorAll("[data-progress-page]")].find((item) => item.dataset.progressPage === page.source);
       const count = page.tasks.filter((task) => values.get(task.id)).length;

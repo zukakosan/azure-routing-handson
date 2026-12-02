@@ -16,9 +16,15 @@
 </head>
 <body>
   <a class="skip-link" href="#content">本文へ移動</a>
+  <header class="site-header">
+    <button id="menu-toggle" type="button" aria-label="メニューを閉じる" aria-controls="part-menu" aria-expanded="true" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a class="site-title" href="{{HOME}}">Azure ネットワークの構築とトラブルシューティング<span>ハブ＆スポーク構成で学ぶハンズオン</span></a>
+  </header>
   <div class="layout">
-    <aside class="sidebar">
-      <a class="brand" href="{{HOME}}">Azure ネットワーク<span>ハブアンドスポーク ハンズオン</span></a>
+    <aside class="sidebar" id="part-menu">
+      <a class="brand" href="{{HOME}}">Azure ネットワーク<span>構築とトラブルシューティング</span></a>
       <nav aria-label="パート一覧"><ol class="parts">{{NAV}}</ol></nav>
     </aside>
     <main>
@@ -29,8 +35,11 @@
         </div>
         <progress id="reading-progress" max="1" value="0"></progress>
         <p id="overall-progress"></p>
-        <p class="storage-note">操作のチェックはこのブラウザーに自動保存します。端末間の同期はなく、閲覧データを削除すると消えます。Azure の実際の状態を自動確認するものではありません。</p>
-        <button id="reset-progress" type="button" disabled>チェックをリセット</button>
+        <details class="progress-settings">
+          <summary>チェックの保存について・リセット</summary>
+          <p class="storage-note">操作のチェックはこのブラウザーに自動保存します。端末間の同期はなく、閲覧データを削除すると消えます。Azure の実際の状態を自動確認するものではありません。</p>
+          <button id="reset-progress" type="button" disabled>チェックをリセット</button>
+        </details>
         <p id="storage-error" role="alert" hidden></p>
         <noscript><p>チェックの保存には JavaScript を有効にしてください。手順書はそのまま閲覧できます。</p></noscript>
       </section>
@@ -38,6 +47,16 @@
       <article id="content" tabindex="-1">{{CONTENT}}</article>
     </main>
   </div>
+  <dialog id="image-preview" aria-labelledby="image-preview-title" aria-describedby="image-preview-caption">
+    <div class="image-preview-heading">
+      <h2 id="image-preview-title">画像の拡大表示</h2>
+      <button id="image-preview-close" type="button" autofocus>閉じる</button>
+    </div>
+    <p id="image-preview-caption"></p>
+    <div class="image-preview-body" tabindex="0" aria-label="拡大画像。大きい画像はスクロールして確認できます。">
+      <img id="image-preview-image" alt="">
+    </div>
+  </dialog>
   <script type="application/json" id="lab-config">{{CONFIG}}</script>
   <script>{{SCRIPT}}</script>
 </body>

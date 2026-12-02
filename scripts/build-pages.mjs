@@ -40,6 +40,15 @@ export function renderDocument(markdown, source) {
         token.attrSet("id", heading);
         if (token.tag === "h1" && title === source) title = text;
         if (token.tag === "h2" || token.tag === "h3") toc.push({ id: heading, text });
+      } else if (token.type === "blockquote_open") {
+        const inline = tokens[i + 2];
+        const marker = /^\[!(WARNING|IMPORTANT|NOTE)\]$/.exec(inline?.content || "");
+        if (marker) {
+          token.attrJoin("class", `callout callout-${marker[1].toLowerCase()}`);
+          tokens[i + 1].attrJoin("class", "callout-label");
+          inline.content = { WARNING: "注意", IMPORTANT: "進め方", NOTE: "補足" }[marker[1]];
+          inline.children[0].content = inline.content;
+        }
       } else if (token.type === "ordered_list_open" || token.type === "bullet_list_open") {
         lists.push({ ordered: token.type === "ordered_list_open" });
       } else if (token.type === "ordered_list_close" || token.type === "bullet_list_close") {
@@ -126,7 +135,7 @@ export function buildSite(destination = join(root, "_site")) {
   }
   const template = readFileSync(join(root, "site", "template.html"), "utf8");
   const styles = readFileSync(join(root, "site", "styles.css"), "utf8");
-  const script = readFileSync(join(root, "site", "progress.js"), "utf8");
+  const script = ["progress.js", "ui.js"].map((name) => readFileSync(join(root, "site", name), "utf8")).join("\n");
   for (const page of pages) {
     const relative = (target) => posix.relative(posix.dirname(page.output), target);
     const config = {

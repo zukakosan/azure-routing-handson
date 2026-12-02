@@ -36,6 +36,130 @@ test("progress IDs survive insertion of unrelated steps and distinguish repeated
   assert.notEqual(original.tasks[0].id, renderDocument("# Demo\n\n## Setup\n\n1. Save", "other.md").tasks[0].id);
 });
 
+test("callouts distinguish warnings, workflow and notes without changing task IDs or code", () => {
+  const steps = "# Demo\n\n## Setup\n\n1. Save\n";
+  const alerts = [
+    "> [!WARNING]\n>\n> **Delete carefully**",
+    "> [!IMPORTANT]\n>\n> Continue here",
+    "> [!NOTE]\n>\n> Background",
+    "> Ordinary quotation",
+    "```text\n> [!WARNING]\n```",
+  ].join("\n\n");
+  const page = renderDocument(steps + "\n" + alerts, "demo.md");
+  assert.deepEqual(page.tasks, renderDocument(steps, "demo.md").tasks);
+  for (const [type, label] of [["warning", "注意"], ["important", "進め方"], ["note", "補足"]]) {
+    assert.match(page.html, new RegExp(`<blockquote class="callout callout-${type}">\\s*<p class="callout-label">${label}</p>`));
+  }
+  assert.match(page.html, /<strong>Delete carefully<\/strong>/);
+  assert.match(page.html, /<blockquote>\s*<p>Ordinary quotation<\/p>/);
+  assert.match(page.html, /<code class="language-text">&gt; \[!WARNING\]/);
+});
+
+function createUiHarness(narrow, images = []) {
+  function element() {
+    const classes = new Set();
+    return {
+      hidden: false,
+      attributes: new Map(),
+      handlers: new Map(),
+      classList: {
+        add: (value) => classes.add(value),
+        remove: (value) => classes.delete(value),
+        toggle: (value, enabled) => enabled ? classes.add(value) : classes.delete(value),
+        contains: (value) => classes.has(value),
+      },
+      setAttribute(name, value) { this.attributes.set(name, value); },
+      removeAttribute(name) { this.attributes.delete(name); delete this[name]; },
+      addEventListener(name, handler) { this.handlers.set(name, handler); },
+      append(child) { this.child = child; },
+      showModal() { this.open = true; },
+      close() { this.open = false; this.handlers.get("close")(); },
+    };
+  }
+  const elements = new Map([
+    "part-menu", "menu-toggle", "image-preview", "image-preview-image", "image-preview-caption", "image-preview-close",
+  ].map((id) => [id, element()]));
+  const layout = element();
+  const body = element();
+  const buttons = [];
+  runInNewContext(readFileSync("site/ui.js", "utf8"), {
+    window: { matchMedia: () => ({ matches: narrow }) },
+    document: {
+      body,
+      getElementById: (id) => elements.get(id),
+      querySelector: () => layout,
+      querySelectorAll: () => images,
+      createElement: () => { const button = element(); buttons.push(button); return button; },
+    },
+  });
+  return { elements, layout, body, buttons };
+}
+
+test("icon menu defaults to collapsed at split-screen widths and keeps an accessible label", () => {
+  for (const narrow of [false, true]) {
+    const { elements, layout } = createUiHarness(narrow);
+    const menu = elements.get("part-menu");
+    const toggle = elements.get("menu-toggle");
+    assert.equal(toggle.hidden, false);
+    assert.equal(menu.hidden, narrow);
+    assert.equal(toggle.attributes.get("aria-expanded"), String(!narrow));
+    assert.equal(toggle.attributes.get("aria-label"), narrow ? "メニューを表示" : "メニューを閉じる");
+    assert.equal(toggle.textContent, undefined, "Menu updates must preserve the icon instead of writing visible text");
+    toggle.handlers.get("click")();
+    assert.equal(menu.hidden, !narrow);
+    assert.equal(layout.classList.contains("menu-collapsed"), !narrow);
+    assert.equal(toggle.attributes.get("aria-expanded"), String(narrow));
+    assert.equal(toggle.attributes.get("aria-label"), narrow ? "メニューを閉じる" : "メニューを表示");
+    assert.equal(toggle.textContent, undefined);
+    toggle.handlers.get("click")();
+    assert.equal(menu.hidden, narrow);
+  }
+});
+
+test("image zoom uses the original source and caption and cleans up on dialog close", () => {
+  let inserted;
+  const image = {
+    alt: "設定画面", src: "original.png", currentSrc: "original.png",
+    closest: () => null,
+    before: (button) => { inserted = button; },
+  };
+  const linkedImage = { closest: () => ({}) };
+  const { elements, body, buttons } = createUiHarness(false, [image, linkedImage]);
+  assert.equal(buttons.length, 1, "Existing image links must not become nested controls");
+  assert.equal(inserted.child, image);
+  assert.equal(inserted.attributes.get("aria-haspopup"), "dialog");
+  inserted.handlers.get("click")();
+  assert.equal(elements.get("image-preview").open, true);
+  assert.equal(elements.get("image-preview-image").src, image.src);
+  assert.equal(elements.get("image-preview-image").alt, image.alt);
+  assert.equal(elements.get("image-preview-caption").textContent, image.alt);
+  assert.equal(body.classList.contains("image-preview-open"), true);
+  elements.get("image-preview-close").handlers.get("click")();
+  assert.equal(elements.get("image-preview").open, false);
+  assert.equal(body.classList.contains("image-preview-open"), false);
+  assert.equal(elements.get("image-preview-caption").textContent, "");
+  assert.equal(elements.get("image-preview-image").src, undefined);
+});
+
+test("Escape explicitly closes an open preview without relying on native dialog cancellation", () => {
+  const { elements, body } = createUiHarness(false);
+  const preview = elements.get("image-preview");
+  let prevented = false;
+  const keydown = preview.handlers.get("keydown");
+  preview.open = true;
+  body.classList.add("image-preview-open");
+  keydown({ key: "Enter", preventDefault() { prevented = true; } });
+  assert.equal(preview.open, true);
+  assert.equal(prevented, false);
+  keydown({ key: "Escape", preventDefault() { prevented = true; } });
+  assert.equal(preview.open, false);
+  assert.equal(prevented, true);
+  assert.equal(body.classList.contains("image-preview-open"), false);
+  prevented = false;
+  keydown({ key: "Escape", preventDefault() { prevented = true; } });
+  assert.equal(prevented, false, "Escape outside an open preview must keep its normal behavior");
+});
+
 test("local screenshots are embedded so nested pages do not lose their images", () => {
   const page = renderDocument("![説明](../test/fixtures/image.svg)", "lab-guide/demo.md");
   assert.match(page.html, /src="data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+"/);
@@ -114,6 +238,10 @@ test("participant site preserves local links, Unicode anchors and hints without 
   assert.equal(new Set(allIds).size, allIds.length);
   for (const page of pages) {
     const html = readFileSync(join(output, page.output), "utf8");
+    const menuButton = html.match(/<button id="menu-toggle"[^>]*>([\s\S]*?)<\/button>/)?.[1];
+    assert.ok(menuButton, "The menu toggle must be available on every page");
+    assert.match(menuButton, /<svg\b[^>]*aria-hidden="true"/);
+    assert.equal(menuButton.replace(/<[^>]*>/g, "").trim(), "", "The menu button must not contain visible text");
     assert.equal((html.match(/data-task-id=/g) || []).length, page.tasks.length);
     assert.ok(!html.includes("{{CONTENT}}"));
     assert.ok(!html.includes("<script src="));

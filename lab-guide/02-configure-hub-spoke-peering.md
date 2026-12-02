@@ -84,6 +84,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP test failed.' }
 
 **表示名の確認:** `xxx` は自分の識別子に読み替えます。表示名が異なる場合は、その VM で `$env:COMPUTERNAME` を実行して照合します。本書の命名なら Windows の上限である 15 文字以内です。[公式仕様](https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/faq#are-there-any-computer-name-requirements)
 
+> [!NOTE]
+>
 > **まず VM 自身の HTTP サービスを確認する**
 >
 > 経路が正しくても、接続先の IIS が動いていなければ通信は成功しません。両 VM で `http://127.0.0.1/` の応答を確認してから、VM 間の通信を調べます。
