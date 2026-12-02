@@ -165,8 +165,13 @@ test("participant site preserves local links, Unicode anchors and hints without 
   assert.throws(() => renderDocument("[Unknown](./scripts/other.ps1)", lab6.source), /unknown local link/);
   assert.ok(!lab6.html.includes("--next-hop-type"), "Fault injection implementation must not be shown in the chapter");
   assert.ok(lab6.tasks.length <= 30, `Chapter 6 must not exceed 30 checkboxes, got ${lab6.tasks.length}`);
-  const toolExamples = [...lab6.html.matchAll(/<details>\s*<summary>操作例：[\s\S]*?<\/details>/g)];
-  assert.equal(toolExamples.length, 4);
+  const toolExamples = [...lab6.html.matchAll(/<details>\s*<summary>操作例：([^<]+)<\/summary>[\s\S]*?<\/details>/g)];
+  assert.deepEqual(toolExamples.map((match) => match[1]), [
+    "接続のトラブルシューティング", "ネクスト ホップ", "有効なルート",
+    "ルート テーブルの設定・関連付け", "有効なセキュリティ規則", "IP フローの確認",
+    "Windows ファイアウォール", "IIS の応答確認", "ファイアウォール ポリシー",
+    "Log Analytics の通信ログ", "Observability Agent（任意）",
+  ]);
   for (const [example] of toolExamples) {
     assert.ok(!example.includes("data-task-id="), "Optional tool examples must not become required tasks");
   }

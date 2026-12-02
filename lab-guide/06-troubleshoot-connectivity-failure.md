@@ -138,12 +138,16 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP failed.' }
 |---|---|
 | VM 間で TCP 接続・HTTP 応答が成功するか | 6.2 の `Test-NetConnection`・`curl` |
 | 宛先 IP への転送先 | Network Watcher の「ネクスト ホップ」 |
-| 選ばれるルートと設定元 | NIC の「有効なルート」、ルート テーブルの「ルート」「サブネット」 |
+| 選ばれるルート | NIC の「有効なルート」 |
+| ルートの設定と関連付け | ルート テーブルの「ルート」「サブネット」 |
 | 特定の通信を NSG が許可するか | 「NSG 診断」「IP フローの確認」 |
 | NIC に適用される NSG 規則 | NIC の「有効なセキュリティ規則」 |
 | 複数の観点をまとめて診断する | 「接続のトラブルシューティング」（検査項目を選択可能） |
-| VM 内の HTTP サービスや受信許可 | 6.2 の localhost テスト、Windows ファイアウォール |
-| ファイアウォールの許可・拒否と規則 | ファイアウォール ポリシー、Log Analytics、任意の Observability Agent |
+| VM 内の受信許可 | Windows ファイアウォール |
+| HTTP サービスの応答 | 6.2 の localhost テスト（IIS） |
+| ファイアウォールの許可規則 | ファイアウォール ポリシー |
+| ファイアウォールが記録した通信 | Log Analytics |
+| 対話によるログの整理 | Observability Agent（任意） |
 
 1. 下の操作例も参考に、必要なツールで調査します。正常時と比較し、変化があれば記録します。変化がない結果も切り分けの材料です。原因を説明できるまでは設定を変更しません。
 2. 調べた通信の方向・IP・ポート、実行時刻、結果を自由な形式で残します。事実と推測を分け、分からない場合は段階的ヒントを使います。
@@ -178,7 +182,12 @@ Azure portal → Network Watcher → ネットワーク診断ツール →「接
 </details>
 
 <details>
-<summary>操作例：ネクスト ホップ・有効なルート</summary>
+<summary>操作例：ネクスト ホップ</summary>
+
+</details>
+
+<details>
+<summary>操作例：有効なルート</summary>
 
 [5.2 の個別画面](./05-validate-connectivity-and-routing.md#52-ネクスト-ホップで送出先を確かめる) で、調べたい方向のネクスト ホップの種類・IP・ルート テーブル ID を正常時と比較します。
 
@@ -186,7 +195,6 @@ Azure portal → Network Watcher → ネットワーク診断ツール →「接
 
 - [5.3 の手順](./05-validate-connectivity-and-routing.md#53-nic-の有効なルートを確認する) で送信元 VM の NIC の「有効なルート」を更新し、宛先 IP に一致するアクティブなルートのうち、最も具体的な範囲のルートを探します。
 - アドレス範囲、ソース、ネクスト ホップの種類・IP、状態を正常時と比較し、変化があれば記録します。
-- 設定元は、関連するルート テーブルの「ルート」と「サブネット」で確認できます。
 
 > **広いルートがあっても、相手宛てのルートを先に確認する**
 >
@@ -195,7 +203,19 @@ Azure portal → Network Watcher → ネットワーク診断ツール →「接
 </details>
 
 <details>
-<summary>操作例：NSG・Windows ファイアウォール・IIS</summary>
+<summary>操作例：ルート テーブルの設定・関連付け</summary>
+
+有効なルートに表示されたルート テーブルを Azure portal で開きます。
+
+- 「ルート」で宛先プレフィックス、ネクスト ホップの種類・IP を確認します。
+- 「サブネット」で、調べている VM の所属サブネットに関連付いているか確認します。
+
+正常時と比較し、変化があれば記録します。この段階では設定を変更しません。
+
+</details>
+
+<details>
+<summary>操作例：有効なセキュリティ規則</summary>
 
 VM のネットワーク画面から NIC →「有効なセキュリティ規則」を開き、調べたい方向の送信・受信規則を確認します。
 
@@ -205,7 +225,14 @@ VM のネットワーク画面から NIC →「有効なセキュリティ規則
 | VM 2 の受信 | `Allow-Spoke1-HTTP` |
 | VM 1 の受信 | `Allow-Spoke2-HTTP` |
 
-特定の通信の判定には、Network Watcher →「IP フローの確認」も使えます。
+ここで確認できるのは Azure 側の NSG 規則です。ゲスト OS 内の Windows ファイアウォール・IIS とは別に判断します。
+
+</details>
+
+<details>
+<summary>操作例：IP フローの確認</summary>
+
+Network Watcher →「IP フローの確認」で、特定の通信に対する許可／拒否と規則名を調べます。VM 2 の受信を調べる場合の例です。
 
 | 項目 | VM 2 の受信を調べる値 |
 |---|---|
@@ -213,19 +240,35 @@ VM のネットワーク画面から NIC →「有効なセキュリティ規則
 | ローカル IP / ポート | 実際の VM 2 の IP / `80` |
 | リモート IP / ポート | 実際の VM 1 の IP / `50000`（評価用の例） |
 
-ゲスト OS 内を調べる場合は、Windows ファイアウォールの `AzureNetworkingLab-HTTP`（TCP/80 の受信許可）と、6.2 の localhost の結果を確認します。
-
-> **NSG の許可だけでは通信成功とは言えない**
->
-> Azure 側の規則と、Windows ファイアウォール・IIS は別に確認します。IP フローの確認は規則の評価であり、実通信のテストではありません。
+送信や逆方向を調べる場合は、VM・方向・ローカル／リモートの IP とポートを対象の通信に合わせます。規則の評価であり、実通信の成功を示すものではありません。
 
 </details>
 
 <details>
-<summary>操作例：ファイアウォールの規則・ログ・Observability Agent</summary>
+<summary>操作例：Windows ファイアウォール</summary>
 
-- `afw-hub-xxx` の動作状態とポリシーの関連付け、調べたい方向の TCP/80 規則を確認します。
-- ログを調べる場合は、6.2 のテストを再実行して UTC 開始時刻を控え、本演習のワークスペースで [5.4 の KQL](./05-validate-connectivity-and-routing.md#54-ファイアウォールの実トラフィックのログを確認する) を実行します。`VM1_IP` / `VM2_IP` を実際の値にし、時刻条件は次の形に変更します。
+Bastion で調べたい VM に接続し、「セキュリティが強化された Windows Defender ファイアウォール」→「受信の規則」を開きます。`AzureNetworkingLab-HTTP` が有効で、TCP/80 の受信を許可する設定か確認します。NSG の判定とは別に確認してください。
+
+</details>
+
+<details>
+<summary>操作例：IIS の応答確認</summary>
+
+6.2 の localhost コマンドを、調べたい VM の PowerShell で再実行します。自身のコンピューター名を含む `Response from:` が返るか確認します。localhost が応答しても、他の VM からの経路や受信許可が正常とは限りません。
+
+</details>
+
+<details>
+<summary>操作例：ファイアウォール ポリシー</summary>
+
+`afw-hub-xxx` の動作状態とポリシーの関連付けを確認します。関連付いたポリシーのネットワーク規則で、調べたい方向の送信元・宛先・TCP/80・許可／拒否を確認します。
+
+</details>
+
+<details>
+<summary>操作例：Log Analytics の通信ログ</summary>
+
+6.2 のテストを再実行して UTC 開始時刻を控え、本演習のワークスペースで [5.4 の KQL](./05-validate-connectivity-and-routing.md#54-ファイアウォールの実トラフィックのログを確認する) を実行します。`VM1_IP` / `VM2_IP` を実際の値にし、時刻条件は次の形に変更します。
 
 ```kusto
 | where TimeGenerated >= datetime(<テスト開始UTC時刻>)
@@ -239,7 +282,10 @@ VM のネットワーク画面から NIC →「有効なセキュリティ規則
 >
 > ファイアウォールが許可していても、その先や応答の経路で失敗する場合があります。ログがないことだけでも原因は断定できません。設定の差分と実通信の結果を合わせて考えます。
 
-**Observability Agent で調査する場合（任意）**
+</details>
+
+<details>
+<summary>操作例：Observability Agent（任意）</summary>
 
 5章と同じ Agent に、次のプロンプトでログの整理を依頼できます。名前・IP・時刻を自分の値に置き換え、回答は KQL と Azure portal の設定に照らして確認します。
 
