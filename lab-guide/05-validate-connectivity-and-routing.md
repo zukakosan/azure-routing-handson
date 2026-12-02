@@ -115,7 +115,36 @@ VM 2 でも同じ手順で NIC の「有効なルート」を開き、次を確�
 
 ### 5.4 ファイアウォールの実トラフィックのログを確認する
 
-1. 5.1 の curl を両方向にもう一度実行し、**実行直前の UTC 時刻**を記録します。
+1. 両 VM の PowerShell で次のコマンドを実行します。5 秒間隔で 10 回、新しい HTTP 接続を発生させます。先頭に表示される UTC 開始時刻（末尾が `Z`）を、方向ごとに記録してください。宛先 IP が実際の値と異なる場合は置き換えます。
+
+**VM 1 → VM 2**
+
+```powershell
+[DateTime]::UtcNow.ToString('o')
+for ($i = 1; $i -le 10; $i++) {
+    Write-Host "Request $i/10"
+    curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.2.0.4/"
+    if ($LASTEXITCODE -ne 0) { throw 'VM1 to VM2 HTTP failed.' }
+    if ($i -lt 10) { Start-Sleep -Seconds 5 }
+}
+```
+
+**VM 2 → VM 1**
+
+```powershell
+[DateTime]::UtcNow.ToString('o')
+for ($i = 1; $i -le 10; $i++) {
+    Write-Host "Request $i/10"
+    curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.1.0.4/"
+    if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
+    if ($i -lt 10) { Start-Sleep -Seconds 5 }
+}
+```
+
+> **通信を繰り返したあと、ログの反映を待つ**
+>
+> 各リクエストで相手 VM の `Response from:` が返ることを確認します。通信を繰り返しても、ログがすぐ反映されるとは限りません。次のクエリで結果が出ない場合は、数分待って再実行します。初回は最大 30 分程度かかる場合があります。
+
 2. Azure portal → `law-aznet-lab-xxx` → ログ。
 3. シンプルモードの画面なら KQL モード / クエリエディターに切り替えます。
 4. 次の KQL の **`<FW_RESOURCE_ID>` を演習 3 のリソース ID 全体に、`<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を各 VM の概要で確認した IP に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
