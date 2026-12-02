@@ -119,7 +119,12 @@ curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://10.1.0.4
 if ($LASTEXITCODE -ne 0) { throw 'VM2 to VM1 HTTP failed.' }
 ```
 
-3. 両 VM が実行中で、プライベート IP が変わっていないことを Azure portal で確認します。Bastion で接続でき、両 VM の `http://127.0.0.1/` が応答することも確認します。
+3. 両 VM が実行中で、プライベート IP が変わっていないことを Azure portal で確認します。Bastion で各 VM に接続し、**両 VM それぞれの PowerShell** で次のコマンドを実行します。自身のコンピューター名を含む `Response from:` が返ることを確認します。
+
+```powershell
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 10 "http://127.0.0.1/"
+if ($LASTEXITCODE -ne 0) { throw 'Local HTTP failed.' }
+```
 
 > **Bastion が使えても、VM 間の通信が正常とは限らない**
 >
