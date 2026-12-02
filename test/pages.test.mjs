@@ -153,6 +153,11 @@ test("participant site preserves local links, Unicode anchors and hints without 
     }
   }
   const lab6 = pages.find((page) => page.source.includes("06-troubleshoot"));
+  const downloadItem = lab6.html.match(/<li>\s*<p><strong>ダウンロード：<\/strong>([\s\S]*?)<\/li>/)?.[1];
+  assert.ok(downloadItem?.includes('href="scripts/inject-fault.ps1"'), "The download link must be inside the download bullet");
+  const executionItem = lab6.html.match(/<li>\s*<p><strong>実行：<\/strong>([\s\S]*?)<\/li>/)?.[1];
+  assert.ok(executionItem?.includes('class="copyable-code"'), "The execution command must be copyable inside the execution bullet");
+  assert.ok(executionItem?.includes("inject-fault.ps1"), "The execution bullet must contain the injection command");
   for (const name of ["inject-fault.ps1", "restore-connectivity.ps1"]) {
     assert.match(lab6.html, new RegExp(`href="scripts/${name.replace(".", "\\.")}" download="${name.replace(".", "\\.")}"`));
     assert.deepEqual(readFileSync(join(output, "lab-guide", "scripts", name)), readFileSync(join("lab-guide", "scripts", name)));
