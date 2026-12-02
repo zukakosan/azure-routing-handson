@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import { buildSite, renderDocument } from "../scripts/build-pages.mjs";
 
 test("numbered steps and checkpoints become labeled controls; prose and fenced examples do not", () => {
@@ -29,6 +30,60 @@ test("local screenshots are embedded so nested pages do not lose their images", 
   assert.match(page.html, /src="data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+"/);
   assert.match(page.html, /alt="説明"/);
   assert.throws(() => renderDocument("![Invalid](../package.json)", "lab-guide/demo.md"), /unsupported local image/);
+});
+
+test("copy controls are limited to executable code and preserve escaped code", () => {
+  const page = renderDocument("```powershell\nWrite-Host '<VM_IP>'\n```\n\n```kusto\nAZFWNetworkRule | take 10\n```\n\n```text\nResponse from: VM\n```", "demo.md");
+  assert.equal((page.html.match(/class="copy-code"/g) || []).length, 2);
+  assert.match(page.html, /Write-Host '&lt;VM_IP&gt;'/);
+  assert.match(page.html, /<pre><code class="language-text">Response from: VM/);
+  assert.equal(page.tasks.length, 0);
+});
+
+test("copy buttons copy only code and report clipboard failures", async () => {
+  for (const outcome of ["success", "denied", "unavailable"]) {
+    const code = "Write-Host '<VM_IP>'\n";
+    const status = { textContent: "", classList: { add() {}, remove() {} } };
+    let click;
+    let copied;
+    let logged = false;
+    const button = {
+      hidden: true,
+      closest: () => ({ querySelector: (selector) => selector === "pre code" ? { textContent: code } : status }),
+      addEventListener: (_, handler) => { click = handler; },
+    };
+    const elements = new Map();
+    const config = { current: "demo.md", home: "index.html", pages: [{ source: "demo.md", tasks: [] }] };
+    const document = {
+      querySelectorAll: (selector) => selector === ".copy-code" ? [button] : selector === "[data-progress-page]" ? [{ dataset: { progressPage: "demo.md" } }] : [],
+      getElementById: (id) => {
+        if (id === "lab-config") return { textContent: JSON.stringify(config) };
+        if (!elements.has(id)) elements.set(id, { addEventListener() {} });
+        return elements.get(id);
+      },
+    };
+    runInNewContext(readFileSync("site/progress.js", "utf8"), {
+      document, URL,
+      navigator: outcome === "unavailable" ? {} : { clipboard: { writeText: async (text) => {
+        if (outcome === "denied") throw new Error("Permission denied");
+        copied = text;
+      } } },
+      window: { location: { href: "https://lab.invalid/index.html" }, addEventListener() {}, localStorage: {} },
+      console: { error: () => { logged = true; } },
+    });
+    assert.equal(button.hidden, false);
+    await click();
+    assert.equal(button.disabled, false);
+    if (outcome === "success") {
+      assert.equal(copied, code);
+      assert.equal(status.textContent, "コピーしました");
+      assert.equal(logged, false);
+    } else {
+      assert.equal(copied, undefined);
+      assert.match(status.textContent, /手動でコピー/);
+      assert.equal(logged, true);
+    }
+  }
 });
 
 test("participant site preserves local links, Unicode anchors and hints without publishing instructor material", (t) => {

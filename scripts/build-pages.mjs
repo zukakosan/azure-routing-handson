@@ -20,6 +20,13 @@ export function renderDocument(markdown, source) {
   const toc = [];
   let title = source;
 
+  const fence = md.renderer.rules.fence;
+  md.renderer.rules.fence = (tokens, i, options, env, renderer) => {
+    const html = fence(tokens, i, options, env, renderer);
+    if (!["powershell", "kusto"].includes(tokens[i].info.trim().split(/\s+/)[0])) return html;
+    return `<div class="copyable-code"><div class="code-toolbar"><button type="button" class="copy-code" hidden aria-label="コードをコピー">コピー</button><span class="copy-status" role="status" aria-live="polite"></span></div>${html}</div>\n`;
+  };
+
   md.core.ruler.after("inline", "lab-controls", ({ tokens }) => {
     const lists = [];
     const occurrences = new Map();

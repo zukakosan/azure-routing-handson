@@ -1,5 +1,29 @@
 (() => {
   "use strict";
+  for (const button of document.querySelectorAll(".copy-code")) {
+    const block = button.closest(".copyable-code");
+    const status = block.querySelector(".copy-status");
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      status.textContent = "";
+      status.classList.remove("copy-error");
+      try {
+        if (!navigator.clipboard?.writeText) {
+          throw new Error("Clipboard API is unavailable.");
+        }
+        await navigator.clipboard.writeText(block.querySelector("pre code").textContent);
+        status.textContent = "コピーしました";
+      } catch (error) {
+        console.error("Could not copy code to clipboard.", error);
+        status.classList.add("copy-error");
+        status.textContent = "コピーできませんでした。コードを選択して手動でコピーしてください。";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   const config = JSON.parse(document.getElementById("lab-config").textContent);
   const prefix = "aznet-progress:v1:" + new URL(config.home, window.location.href).pathname.replace(/index\.html$/, "") + ":";
   const current = config.pages.find((page) => page.source === config.current);
