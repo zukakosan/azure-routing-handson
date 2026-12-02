@@ -138,7 +138,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Local HTTP failed.' }
 |---|---|
 | サブスクリプション / リージョン（表示される場合） | 本演習 |
 | ソースの種類 / VM | 仮想マシン / `vm-spoke1-xxx` |
-| ソース NIC / IP（選択がある場合） | VM 1 に接続された NIC / 実際の VM 1 の IP |
 | 宛先の種類 / VM | 仮想マシンの選択 / `vm-spoke2-xxx` |
 | 優先 IP バージョン / プロトコル | IPv4 / TCP |
 | 宛先ポート / ソース ポート | `80` / 空欄（自動選択） |
