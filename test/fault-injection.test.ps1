@@ -123,6 +123,7 @@ Reset-Fixture
 Assert-True ($script:updateCalls.Count -eq 1) 'Injection must update exactly one route.'
 Assert-True ($script:backup.nextHopIpAddress -eq '10.0.1.7') 'The measured, non-default IP was not saved.'
 Assert-True ($script:backup.nextHopType -eq 'VirtualAppliance') 'The original type was not saved.'
+Assert-True (($script:messages -join "`n") -match 'Fault injection completed\.[^\n]*\nBackup: [^\n]+\nDownload the backup') 'The download reminder must follow successful injection.'
 $script:answers.Enqueue('uploaded-backup.json')
 $script:answers.Enqueue('yes')
 & $restore

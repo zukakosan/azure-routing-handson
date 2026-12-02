@@ -77,7 +77,7 @@
     Write-Host "Resource group: $($group.name)"
     Write-Host 'Only one existing setting in this lab group will be changed.'
     Write-Host "Backup: $backupPath"
-    $approval = Read-Host 'Download the backup, then type yes to approve the change'
+    $approval = Read-Host 'Type yes to approve the change'
     if ($approval -cne 'yes') {
         throw 'Approval did not match. No changes made.'
     }
@@ -99,5 +99,7 @@
         throw "Verification failed. Keep the backup and ask the instructor: $backupPath"
     }
     Write-Host "Fault injection completed. UTC start: $startedAt"
-    Write-Host 'Continue with section 6.2 to test new HTTP connections.'
+    Write-Host "Backup: $backupPath"
+    Write-Host 'Download the backup before closing or restarting Cloud Shell.'
+    Write-Host 'Then continue with section 6.2 to test new HTTP connections.'
 }
