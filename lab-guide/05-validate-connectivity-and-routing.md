@@ -147,21 +147,22 @@ for ($i = 1; $i -le 10; $i++) {
 
 2. Azure portal → `law-aznet-lab-xxx` → ログ。
 3. シンプルモードの画面なら KQL モード / クエリエディターに切り替えます。
-4. 次の KQL の **`<FW_RESOURCE_ID>` を演習 3 のリソース ID 全体に、`<VM1_PRIVATE_IP>` / `<VM2_PRIVATE_IP>` を各 VM の概要で確認した IP に置き換えてから**実行します。プレースホルダーを残すと該当ログを取得できません。列名は構造化ログの `AZFWNetworkRule` 用です。[S10]
+4. 次の KQL を実行します。実際の VM の IP が異なる場合だけ、先頭の `VM1_IP` と `VM2_IP` を変更してください。本演習の専用ワークスペースにはファイアウォール 1 台のログを送るため、リソース ID の指定は不要です。[S10]
 
 ```kusto
+let VM1_IP = "10.1.0.4";
+let VM2_IP = "10.2.0.4";
 AZFWNetworkRule
 | where TimeGenerated > ago(30m)
-| where _ResourceId =~ "<FW_RESOURCE_ID>"
-| where (SourceIp == "<VM1_PRIVATE_IP>" and DestinationIp == "<VM2_PRIVATE_IP>")
-    or (SourceIp == "<VM2_PRIVATE_IP>" and DestinationIp == "<VM1_PRIVATE_IP>")
+| where (SourceIp == VM1_IP and DestinationIp == VM2_IP)
+    or (SourceIp == VM2_IP and DestinationIp == VM1_IP)
 | where Protocol =~ "TCP" and DestinationPort == 80
 | project TimeGenerated, SourceIp, SourcePort, DestinationIp, DestinationPort,
-          Protocol, Action, ActionReason, RuleCollection, Rule, _ResourceId
+          Protocol, Action, ActionReason, RuleCollection, Rule
 | order by TimeGenerated desc
 ```
 
-5. 自分の `afw-hub-xxx` の `_ResourceId`、該当の送信元 / 宛先、`Action = Allow`、作成した規則名を確認します。
+5. 該当の送信元 / 宛先、`Action = Allow`、作成した規則名を確認します。
 6. **今回記録した開始時刻以降の**両方向の新規接続のログを保存。以前の許可だけを見て今回の成功としないでください。応答パケットの各々に別規則のログが出ることを合否条件にしません。
 7. テーブルがまだない、または結果がない場合は、診断設定の保存時刻・カテゴリ・ワークスペース・リソース固有・検索時間を確認します。初回反映待ちと実際の未到達を区別してください。
 
@@ -173,13 +174,15 @@ AZFWNetworkRule
 
 Observability Agent を利用できる環境で、自然言語によるログ検索を試します。利用できない場合は、このパートを省略して構いません。
 
-1. Observability Agent を開き、次のプロンプトをコピーして送信します。`fw-hub-xxx` は実際のファイアウォール名（本演習では `afw-hub-xxx`）に置き換えてください。対象を聞かれたら、本演習のサブスクリプション、RG、ワークスペースと両 VM のプライベート IP を指定します。
+1. Observability Agent を開き、次のプロンプトをコピーして送信します。`afw-hub-xxx` は自分のファイアウォール名に置き換えてください。対象を聞かれたら、本演習のサブスクリプション、RG、ワークスペースと両 VM のプライベート IP を指定します。
 
 ```prompt
-fw-hub-xxx で、直近30分の VM 1 → VM 2 の TCP/80 通信ログを調べてください。許可・拒否、適用された規則名、記録時刻を示してください。
+afw-hub-xxx で、直近30分の VM 1 → VM 2 の TCP/80 通信ログを調べてください。許可・拒否、適用された規則名、記録時刻を示してください。
 ```
 
 2. 回答の送信元・宛先、許可／拒否、規則名、記録時刻を、5.4 の KQL で取得したログと照合します。
+
+![Observability Agent が TCP 80 の通信ログを検索し、許可結果、規則名、UTC 記録時刻を表示した回答例](files/image-26.png)
 
 > **エージェントの回答もログで確かめる**
 >
