@@ -37,11 +37,15 @@
 
 **[障害投入スクリプトをダウンロード](./scripts/inject-fault.ps1)**
 
+![Azure portal の Cloud Shell ボタンと、ファイル管理メニューのアップロード・ダウンロード](files/image-29.png)
+
 ```powershell
 & (Join-Path $HOME 'inject-fault.ps1')
 ```
 
 保存時にファイル名が変わった場合は、コマンド内の名前をアップロードしたファイル名に合わせます。
+
+![Cloud Shell で障害投入スクリプトを実行し、サブスクリプション ID・リソースグループ名・ファイアウォール IP を入力する画面](files/image-30.png)
 
 完了メッセージと投入時刻を控え、6.2 に進みます。
 
