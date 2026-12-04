@@ -41,6 +41,7 @@ Markdown が原本です。本文・所属見出しが変わった手順は新�
 - `main` への push でテスト・ビルド・公開します。初回設定後に必要なら Actions → Publish lab guide → Run workflow を実行します。
 - ローカルは Node.js 22 以降で `npm ci` → `npm test` → `npm run build`。`python -m http.server 8000 --directory _site` を実行し、`http://localhost:8000` を開きます。
 - 生成物は `_site`。講師用資料を含むリポジトリ全体を公開ディレクトリに指定しないでください。
+- 締めくくりのまとめ動画は「リソースの削除」ページ末尾に埋め込んでいます。`lab-guide/azure-network-review.mp4` はビルド時に同じ相対パスで公開先へコピーされます。Markdown 表示などで再生できない場合は、動画の直下のリンクから開きます。
 
 **画像の標準ルール（全演習共通）**
 
@@ -69,7 +70,7 @@ Markdown が原本です。本文・所属見出しが変わった手順は新�
 | [演習 4 - ルーティングの設定](./lab-guide/04-configure-routing.md) | UDR、サブネット関連付け、診断方式の確認 | 25 分 |
 | [演習 5 - 接続とルーティングの検証](./lab-guide/05-validate-connectivity-and-routing.md) | 双方向の通信・経路確認、正常時の基準の記録 | 25 分 |
 | [演習 6 - 接続障害の調査と復旧](./lab-guide/06-troubleshoot-connectivity-failure.md) | 症状から証拠を集め、原因特定・修正・復旧確認 | 35 分 |
-| [リソースの削除](./lab-guide/07-cleanup.md) | 専用リソースの削除と結果確認 | 10 分 |
+| [リソースの削除](./lab-guide/07-cleanup.md) | 専用リソースの削除と結果確認、まとめ動画 | 10 分 |
 | [参考資料](./lab-guide/08-references.md) | Microsoft Learn の公式資料・検証範囲 | 随時参照 |
 
 予備 15 分を含めて **240 分**です。[全体設計と準備](./lab-guide/00-overview.md) に当日の進行順を示します。事前デプロイは行わず、Bastion 開発者 SKU も各スポークで受講者が利用を開始します。全項目を残して当日構築するため、従来の 3 時間ではなく 4 時間を計画値とし、Azure 側の待ち時間による超過も見込みます。

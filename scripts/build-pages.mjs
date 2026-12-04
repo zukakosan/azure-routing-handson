@@ -10,6 +10,7 @@ const home = "site/home.md";
 const sources = [home, ...readdirSync(join(root, "lab-guide")).filter((name) => name.endsWith(".md"))
   .sort().map((name) => `lab-guide/${name}`)];
 const downloads = ["lab-guide/scripts/inject-fault.ps1", "lab-guide/scripts/restore-connectivity.ps1"];
+const media = ["lab-guide/azure-network-review.mp4"];
 const outputName = (source) => source === home ? "index.html" : source.replace(/\.md$/, ".html");
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -102,7 +103,7 @@ export function renderDocument(markdown, source) {
       const url = new URL(href, `https://lab.invalid/${source}`);
       let target = decodeURIComponent(url.pathname.slice(1));
       if (target === "lab-guide/" || target === "Azure-Networking-Lab-Guide.md") target = home;
-      if (!sources.includes(target) && !downloads.includes(target)) throw new Error(`${source}: unknown local link ${href}`);
+      if (!sources.includes(target) && !downloads.includes(target) && !media.includes(target)) throw new Error(`${source}: unknown local link ${href}`);
       token.attrSet("href", posix.relative(posix.dirname(outputName(source)), outputName(target)) + url.search + url.hash);
       if (downloads.includes(target)) token.attrSet("download", posix.basename(target));
     }
@@ -131,7 +132,7 @@ export function buildSite(destination = join(root, "_site")) {
     const page = renderDocument(readFileSync(join(root, source), "utf8"), source);
     return source === home ? { ...page, title: "ホーム" } : page;
   });
-  for (const source of downloads) {
+  for (const source of [...downloads, ...media]) {
     const target = join(destination, source);
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(join(root, source), target);

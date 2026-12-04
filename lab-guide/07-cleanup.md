@@ -24,6 +24,17 @@
 
 **完了の目安:** 自分の演習用 RG と配下のリソースが削除され、削除待ちや失敗したリソースが残っていない状態です。
 
+## まとめ動画
+
+リソースの削除を確認したら、最後に動画を見て、今回のハンズオンで学んだ内容を振り返りましょう。
+
+<video controls preload="metadata" width="960" aria-label="Azure ネットワークのまとめ動画">
+  <source src="azure-network-review.mp4" type="video/mp4">
+  このブラウザーでは動画を再生できません。下のリンクから動画を開いてください。
+</video>
+
+[動画を直接開く（MP4）](./azure-network-review.mp4)
+
 ---
 
 [前のパート: 演習 6 - 接続障害の調査と復旧](./06-troubleshoot-connectivity-failure.md) | [次のパート: 参考資料](./08-references.md)

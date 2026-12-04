@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -324,6 +324,10 @@ test("participant site preserves local links, Unicode anchors and hints without 
   assert.equal(overview.output, "lab-guide/00-overview.html");
   assert.match(overview.html, /<h1[^>]*>0\. 全体設計と準備<\/h1>/);
   assert.match(overview.html, /data:image\/svg\+xml;base64/);
+  const cleanup = pages.find((page) => page.source === "lab-guide/07-cleanup.md");
+  assert.match(cleanup.html, /<video\b[^>]*controls[^>]*preload="metadata"[^>]*>[\s\S]*?<source src="azure-network-review\.mp4" type="video\/mp4">[\s\S]*?<\/video>/);
+  assert.match(cleanup.html, /href="azure-network-review\.mp4"/);
+  assert.deepEqual(readFileSync(join(output, "lab-guide", "azure-network-review.mp4")), readFileSync(join("lab-guide", "azure-network-review.mp4")));
   for (const part of pages.filter((page) => page !== home)) {
     assert.ok(home.html.includes(`href="${part.output}"`), `Home must link directly to ${part.source}`);
   }
@@ -352,8 +356,8 @@ test("participant site preserves local links, Unicode anchors and hints without 
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue;
       const url = new URL(href.replaceAll("&amp;", "&"), `https://lab.invalid/${page.output}`);
       const target = resolve(output, decodeURIComponent(url.pathname.slice(1)));
-      const targetHtml = readFileSync(target, "utf8");
-      if (url.hash) assert.ok(targetHtml.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), `${page.output}: ${href}`);
+      assert.ok(existsSync(target), `${page.output}: ${href}`);
+      if (url.hash) assert.ok(readFileSync(target, "utf8").includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), `${page.output}: ${href}`);
     }
   }
   const lab3 = pages.find((page) => page.source.includes("03-deploy"));
